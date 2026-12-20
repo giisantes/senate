@@ -67,6 +67,7 @@ def main() -> None:
         LinkRefused,
         memory.MemoryImportError,
         skill.SkillRefused,
+        OSError,  # Permission denied, disk full: a message, not a traceback.
     ) as exc:
         err.print(f"[red]Error:[/] {exc}")
         raise SystemExit(1) from None

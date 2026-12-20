@@ -57,6 +57,8 @@ def handoff(
         transcript, source=document.source, budget=budget, about_me=about_me, task=task
     )
     if output is not None:
+        if output.expanduser().is_dir():
+            raise typer.BadParameter(f"{output} is a folder: give a file name.", param_hint="-o")
         atomic_write(output.expanduser().resolve(), brief)
         out.print(f"Wrote the brief to {output} ({len(brief):,} characters).")
         return

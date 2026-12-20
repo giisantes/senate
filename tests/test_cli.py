@@ -217,3 +217,29 @@ def test_memory_clear_removes_copies(monkeypatch, tmp_path):
     out = invoke("memory", "clear").output
     assert "Removed the copy" in out
     assert "Secret detail" not in (tmp_path / "codex" / "AGENTS.md").read_text()
+
+
+def test_handoff_refuses_a_folder_as_output(tmp_path):
+    result = runner.invoke(app, ["handoff", "aaaabbbb", "-o", str(tmp_path)])
+    assert result.exit_code != 0 and "folder" in result.output
+
+
+def test_main_reports_os_errors_cleanly(monkeypatch, tmp_path):
+    from ctxport import cli
+
+    locked = tmp_path / "locked"
+    locked.mkdir()
+    (locked / "AGENTS.md").write_text("x")
+
+    def deny(*args, **kwargs):
+        raise PermissionError(13, "Permission denied", str(locked / "AGENTS.md"))
+
+    monkeypatch.setattr("ctxport.agents.put_block", deny)
+    runner.invoke(app, ["memory", "import", "-"], input="x\n")
+    monkeypatch.setattr(
+        "sys.argv",
+        ["ctxport", "memory", "link", "-a", "codex", "--into", str(locked / "AGENTS.md")],
+    )
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main()
+    assert exit_info.value.code == 1

@@ -173,3 +173,9 @@ def test_titles_cannot_forge_headings():
     markdown, _ = render_chatgpt(GPTConversation.from_raw(raw))
     assert "\n## You · 2026-01-01" not in markdown
     assert len(parse(markdown).turns) == 4
+
+
+def test_a_claude_chat_named_mapping_is_not_chatgpt(make_export):
+    from tests.conftest import conversation
+
+    assert not is_chatgpt_export(make_export([conversation(name="mapping")]))

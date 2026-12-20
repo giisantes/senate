@@ -36,6 +36,8 @@ CONVERSATION_FILE = re.compile(r"^conversations(-\d+)?\.json$")
 # Peek this much of a conversations file to tell the two exports apart.
 SNIFF_BYTES = 256 * 1024
 SPEAKERS = {"user": "You", "assistant": "ChatGPT"}
+MAPPING_KEY = re.compile(r'"mapping"\s*:')
+CLAUDE_KEY = re.compile(r'"chat_messages"\s*:')
 
 
 def epoch_time(value: object) -> datetime:
@@ -141,8 +143,10 @@ def _conversation_files(folder: Path) -> list[Path]:
 
 def _sniff(text: str) -> bool:
     """True when the start of a conversations file looks like ChatGPT's format."""
-    mapping, claude = text.find('"mapping"'), text.find('"chat_messages"')
-    return mapping != -1 and (claude == -1 or mapping < claude)
+    # Match keys (followed by a colon), not string values: a claude.ai chat
+    # can be called "mapping".
+    mapping, claude = MAPPING_KEY.search(text), CLAUDE_KEY.search(text)
+    return mapping is not None and (claude is None or mapping.start() < claude.start())
 
 
 def is_chatgpt_export(path: Path) -> bool:

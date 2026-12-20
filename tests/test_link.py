@@ -97,3 +97,12 @@ def test_markers_inside_copied_text_are_removed_anywhere(tmp_path):
     text = target.read_text()
     assert text.count("ctxport:end memory") == 1 and text.count("ctxport:begin") == 1
     assert "last" in text and has_block(target, "memory")
+
+
+def test_a_folder_is_refused(tmp_path):
+    import pytest
+
+    from ctxport.link import LinkRefused, put_block
+
+    with pytest.raises(LinkRefused):
+        put_block(tmp_path, "memory", "x")

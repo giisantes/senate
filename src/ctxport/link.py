@@ -88,6 +88,8 @@ def strip_markers(text: str) -> str:
 def put_block(target: Path, key: str, body: str, *, force: bool = False) -> LinkResult:
     """Write `body` between this key's markers in `target`, adding the block if needed."""
     warnings: list[str] = []
+    if target.is_dir():
+        raise LinkRefused(f"{target} is a folder. Give the file to edit, such as AGENTS.md.")
     if target.exists() and is_tracked(target) and not force:
         raise LinkRefused(
             f"{target} is tracked by git. The block points at files on your machine and may "

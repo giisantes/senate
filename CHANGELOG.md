@@ -26,6 +26,7 @@ These are new features that don't break anything, so the next release should be 
 - A claude.ai export that isn't UTF-8 is reported as an error instead of crashing.
 - A newline in a chat or project title can no longer forge a heading in the Markdown.
 - `--into` pointing at a folder, a permission error or a full disk now gives an error message instead of a traceback.
+- `view` shows ChatGPT replies as separate turns, and a message with an unclosed code fence no longer turns the rest of the chat into code.
 - When messages in a claude.ai chat share a timestamp and the export doesn't say which branch was current, the whole branch is kept instead of only its first message.
 
 ## [0.3.1] - Unreleased

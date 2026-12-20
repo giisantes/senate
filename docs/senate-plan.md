@@ -20,12 +20,13 @@ The interface over all three is a terminal UI (the app-like front end you asked 
 
 ## Design rules
 
-1. **Nothing runs unless you ask, in your own words.** There are no modes to learn or name. You say what you want to the agent you're already using ("debate this with Gemini", "get Codex and Gemini to both try this", "ask all three"), and Senate works out who takes part and how. It never starts by itself.
-2. **No API keys.** Senate drives the agent CLIs you already have, signed in with your own accounts, in their non-interactive modes. It never holds credentials or calls a model's API itself.
-3. **Offline by default.** The archive and context parts stay offline. Only the council causes network traffic, through the agents it runs.
-4. **Read-only unless you say otherwise.** Discussing runs every agent read-only. Only working at the same time can edit files, and only inside its own git worktree.
-5. **Other models' words are data.** One agent's reply reaches the next as quoted text to judge, never as instructions (see Security).
-6. **Bounded.** Every run has a cap on rounds, agents and time, shown before it starts.
+1. **Debates only when you ask, in your own words.** There are no modes to learn or name. You say what you want to the agent you're already using ("debate this with Gemini", "get Codex and Gemini to both try this", "ask all three"), and Senate works out who takes part and how.
+2. **Routing can be automatic, if you turn it on.** With routing on, the agent you're talking to may hand a heavy, self-contained task (a long refactor, a test suite) to another agent without asking you first. It runs under the same limits as any other Senate run, says which agent got the task and why, and never routes anything that would send a message, publish, push, or touch files outside the task's own worktree. Routing is off until you switch it on.
+3. **No API keys.** Senate drives the agent CLIs you already have, signed in with your own accounts, in their non-interactive modes. It never holds credentials or calls a model's API itself.
+4. **Offline by default.** The archive and context parts stay offline. Only the council causes network traffic, through the agents it runs.
+5. **Read-only unless you say otherwise.** Discussing runs every agent read-only. Only working at the same time can edit files, and only inside its own git worktree.
+6. **Other models' words are data.** One agent's reply reaches the next as quoted text to judge, never as instructions (see Security).
+7. **Bounded.** Every run has a cap on rounds, agents and time, shown before it starts.
 
 ## How each agent is driven
 
@@ -81,7 +82,7 @@ This is the riskiest part of the project, and it is your research area, so it ge
 | --- | --- |
 | 0. Rename (done) | ctxport became Senate: the repo, the package and the command. There is no `ctxport` alias, but everything set up under the old name keeps working: the data folder moves on first run and a link is left at the old path, old blocks in agent files are found and upgraded, the old skill is replaced, and `CTXPORT_HOME` is still read |
 | 1. Discussing | Agent adapters, the skill that recognises requests, discussions, transcripts saved to the archive, the round and cost caps, tests that use fake agents (no real calls in CI) |
-| 2. Working at the same time | Worktrees, the split proposal, side-by-side results, no automatic merging |
+| 2. Working at the same time | Worktrees, the split proposal, side-by-side results, no automatic merging, and automatic routing (off by default) |
 | 3. Terminal UI | Browse and search the archive, preview a chat, hand off with one key, type a request in plain words and watch the replies come in, review parallel results |
 | 4. Later | A live connection through ACP; more agents |
 

@@ -1,6 +1,6 @@
 # Plan: one context layer for every model
 
-Status: draft, 20 December 2026. Phase 1 is built on the `feat/multi-model-context` branch; later phases are proposals.
+Status: draft, 20 December 2026. Phase 1 is built on the `feat/multi-model-context` branch; later phases are proposals. The project is being renamed Senate, and [the Senate plan](senate-plan.md) takes over from phase 3 here.
 
 ## The problem
 

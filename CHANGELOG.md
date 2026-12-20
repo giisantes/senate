@@ -20,6 +20,13 @@ These are new features that don't break anything, so the next release should be 
 - The Claude Code skill also mentions ChatGPT chats and `--source chatgpt`.
 - A managed block's copied content can't contain ctxport's own marker lines, so it can't end its block early.
 
+### Fixed
+
+- `import --prune` no longer moves a chat to the trash when it is in the export but failed to parse.
+- A claude.ai export that isn't UTF-8 is reported as an error instead of crashing.
+- A newline in a chat or project title can no longer forge a heading in the Markdown.
+- When messages in a claude.ai chat share a timestamp and the export doesn't say which branch was current, the whole branch is kept instead of only its first message.
+
 ## [0.3.1] - Unreleased
 
 ### Changed

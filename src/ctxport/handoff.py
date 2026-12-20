@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 from ctxport.store import neutralize_imports
 
-TURN = re.compile(r"## (?P<who>[^\n·]+?) · (?P<at>\d{4}-\d\d-\d\d \d\d:\d\d UTC)$")
+TURN = re.compile(r"^## (?P<who>[^\n·]+?) · (?P<at>\d{4}-\d\d-\d\d \d\d:\d\d UTC)$", re.M)
 FRONTMATTER = re.compile(r"\A---\n(?P<body>.*?)\n---\n", re.S)
 HTML_COMMENT = re.compile(r"<!--.*?-->\n?", re.S)
 HEADING = re.compile(r"^(#{1,4}) ", re.M)
@@ -53,6 +53,14 @@ def parse(markdown: str) -> Transcript:
             except json.JSONDecodeError:
                 meta[key] = value
     matches = _turn_starts(markdown)
+    expected = meta.get("messages", meta.get("turns"))
+    if isinstance(expected, int) and len(matches) != expected:
+        # A message that opens a code fence and never closes it hides every turn
+        # after it from the fence-aware scan. If ignoring fences gives exactly the
+        # number of turns the file says it has, that reading is the right one.
+        loose = [m for m in TURN.finditer(markdown)]
+        if len(loose) == expected:
+            matches = loose
     turns = []
     for number, match in enumerate(matches):
         end = matches[number + 1].start() if number + 1 < len(matches) else len(markdown)
@@ -158,7 +166,11 @@ def render_brief(
     for number, turn in enumerate(chosen):
         if number == 1 and dropped:
             lines += [f"_[{dropped} earlier turns left out to keep this short.]_", ""]
-        lines += [f"### {turn.who} · {turn.at}", "", neutralize_imports(turn.text), ""]
+        text = neutralize_imports(turn.text)
+        open_fence = _open_fence(text)
+        if open_fence:  # Keep one turn's unclosed fence from swallowing the rest.
+            text += "\n" + open_fence
+        lines += [f"### {turn.who} · {turn.at}", "", text, ""]
     lines += [
         "## What I need now",
         "",

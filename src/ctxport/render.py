@@ -39,6 +39,18 @@ def utc_stamp(moment: datetime) -> str:
     return moment.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
 
 
+def _newest_leaf(messages: list[Message]) -> Message:
+    """The newest message that nothing replies to; on a tie, the one listed last.
+
+    Preferring leaves matters when timestamps tie: the newest message by time
+    alone could then be an early one, and the walk back would drop the rest.
+    """
+    parents = {m.parent_message_uuid for m in messages if m.parent_message_uuid}
+    leaves = [m for m in messages if m.uuid not in parents] or messages
+    order = {id(m): n for n, m in enumerate(messages)}
+    return max(leaves, key=lambda m: (m.created_at, order[id(m)]))
+
+
 def select_branch(messages: list[Message], leaf_uuid: str | None) -> list[Message]:
     """Keep the branch the user last saw when a chat was edited or regenerated.
 
@@ -49,7 +61,7 @@ def select_branch(messages: list[Message], leaf_uuid: str | None) -> list[Messag
     by_uuid = {message.uuid: message for message in messages if message.uuid}
     if not by_uuid or not any(m.parent_message_uuid in by_uuid for m in messages):
         return messages
-    leaf = by_uuid.get(leaf_uuid or "") or max(messages, key=lambda m: m.created_at)
+    leaf = by_uuid.get(leaf_uuid or "") or _newest_leaf(messages)
     path: list[Message] = []
     seen: set[str] = set()
     current: Message | None = leaf

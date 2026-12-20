@@ -83,3 +83,15 @@ def test_clipping_closes_an_open_fence():
     chosen, _ = select_turns([Turn("You", "t", "```python\n" + "x = 1\n" * 2000)], budget=100)
     text = chosen[0].text
     assert text.count("```") == 2 and "cut by ctxport" in text.split("```")[-1]
+
+
+def test_an_unclosed_fence_does_not_hide_later_turns():
+    markdown = (
+        "---\nmessages: 2\n---\n\n# t\n\n## You · 2026-12-10 10:00 UTC\n\n```\nunclosed\n\n"
+        "## ChatGPT · 2026-12-10 10:01 UTC\n\nanswer\n"
+    )
+    transcript = parse(markdown)
+    assert [t.who for t in transcript.turns] == ["You", "ChatGPT"]
+    brief = render_brief(transcript, source="chatgpt")
+    you = brief.index("### You")
+    assert brief[you:].count("```") % 2 == 0  # the fence is closed inside the brief

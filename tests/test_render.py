@@ -97,3 +97,15 @@ def test_full_render_has_parseable_frontmatter():
     assert "## You · 2026-12-10 10:00 UTC" in body
     assert "## Claude · 2026-12-10 10:01 UTC" in body
     assert len(messages) == 2
+
+
+def test_tied_timestamps_keep_the_whole_branch():
+    from ctxport.models import Message
+    from ctxport.render import select_branch
+    from tests.conftest import message
+
+    at = "2026-12-10T10:00:00Z"
+    raw = [message("m1", "human", "q", at), message("m2", "assistant", "a", at, "m1")]
+    raw.append(message("m3", "human", "q2", at, "m2"))
+    messages = [Message.model_validate(m) for m in raw]
+    assert [m.uuid for m in select_branch(messages, None)] == ["m1", "m2", "m3"]

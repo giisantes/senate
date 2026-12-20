@@ -110,7 +110,7 @@ def link(
 ) -> LinkResult:
     """Add or update a managed block, and remember copies so they can be refreshed."""
     result = put_block(target, key, block_body(agent, context_file), force=force)
-    warnings = list(result.warnings)
+    warnings = [*result.warnings, *_unread_warnings(agent, target)]
     if AGENTS[agent].style == "copy":
         _remember(layout, Copy(str(target), key, str(context_file.resolve()), forced=force))
         if agent is Agent.codex and target.stat().st_size > CODEX_LIMIT_BYTES:
@@ -119,6 +119,33 @@ def link(
                 "(raise project_doc_max_bytes in Codex's config.toml)."
             )
     return LinkResult(result.target, result.changed, warnings)
+
+
+def _unread_warnings(agent: Agent, target: Path) -> list[str]:
+    """Settings that would make the agent skip the file ctxport just wrote."""
+    if agent is Agent.codex and target.name == "AGENTS.md":
+        override = target.with_name("AGENTS.override.md")
+        if override.exists():
+            return [f"{override} exists, so Codex reads it instead of {target.name}."]
+    if agent is Agent.gemini:
+        names = _gemini_context_names()
+        if names and target.name not in names:
+            return [f"Gemini CLI is set to read {', '.join(names)}, not {target.name}."]
+    return []
+
+
+def _gemini_context_names() -> list[str]:
+    """`context.fileName` from ~/.gemini/settings.json, if set (a name or a list)."""
+    try:
+        settings = json.loads((_gemini_home() / "settings.json").read_text(encoding="utf-8"))
+        value = settings.get("context", {}).get("fileName")
+    except (OSError, ValueError, AttributeError):
+        return []
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list):
+        return [name for name in value if isinstance(name, str)]
+    return []
 
 
 def forget(layout: Layout, target: Path, key: str) -> None:

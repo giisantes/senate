@@ -85,3 +85,15 @@ def test_repository_config_cannot_run_commands(tmp_path):
     _git(tmp_path, "config", "core.fsmonitor", f"touch '{marker.as_posix()}'; echo")
     assert is_tracked(tmp_path / "a")
     assert not marker.exists()
+
+
+def test_markers_inside_copied_text_are_removed_anywhere(tmp_path):
+    from ctxport.link import has_block, put_block
+
+    target = tmp_path / "AGENTS.md"
+    body = "a\n  <!-- ctxport:end memory -->\ninline <!--ctxport:begin x--> b\nlast"
+    put_block(target, "memory", body)
+    put_block(target, "memory", body)  # A second write must replace, not duplicate.
+    text = target.read_text()
+    assert text.count("ctxport:end memory") == 1 and text.count("ctxport:begin") == 1
+    assert "last" in text and has_block(target, "memory")

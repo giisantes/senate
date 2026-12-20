@@ -17,6 +17,9 @@ BEGIN = "<!-- ctxport:begin {key} (managed by ctxport; edits inside are overwrit
 END = "<!-- ctxport:end {key} -->"
 
 
+MARKER_TEXT = re.compile(r"<!--\s*ctxport:(?:begin|end)\b.*?-->\n?", re.S)
+
+
 class LinkRefused(Exception):
     """Writing the block would be unsafe without an explicit --force."""
 
@@ -77,7 +80,9 @@ def add_block(target: Path, key: str, context_file: Path, *, force: bool = False
 
 def strip_markers(text: str) -> str:
     """Remove ctxport marker lines, so copied content cannot end its own block early."""
-    return re.sub(r"^<!-- ctxport:(begin|end) .*-->\n?", "", text, flags=re.M)
+    # Anywhere, not just at a line start: the block pattern matches the end
+    # marker mid-line too, so an indented or inline copy would still close it.
+    return MARKER_TEXT.sub("", text)
 
 
 def put_block(target: Path, key: str, body: str, *, force: bool = False) -> LinkResult:

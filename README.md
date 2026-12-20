@@ -129,7 +129,7 @@ ctxport handoff 1a2b3c4d --task "Write the tests" --with-memory -o brief.md
 
 The brief keeps the first message (what you asked) and as many of the latest messages as fit `--budget` (12,000 characters by default), and notes how many it left out. `--with-memory` adds your imported memory as an "About me" section. The transcript is framed as a record, not instructions, and any `@path` in it is made inert, so text in an old chat can't make the next agent read your files.
 
-To hand off a Claude Code session you're in, run `ctxport index` first so ctxport has its latest messages.
+`handoff` re-indexes changed Claude Code sessions first, so you can hand off the session you're in.
 
 ## Artifacts
 

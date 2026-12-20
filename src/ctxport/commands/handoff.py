@@ -9,8 +9,10 @@ from typing import Annotated
 import typer
 
 from ctxport import memory
+from ctxport.claude_code import index_sessions
 from ctxport.commands._shared import err, open_archive, out
 from ctxport.handoff import DEFAULT_BUDGET, parse, render_brief
+from ctxport.paths import claude_config_dir
 from ctxport.store import atomic_write
 
 
@@ -40,6 +42,8 @@ def handoff(
         ctxport handoff 1a2b -o brief.md
     """
     layout, index = open_archive()
+    # Cheap (it only stats transcripts), and lets you hand off the session you're in.
+    index_sessions(layout, index, claude_config_dir())
     document = index.find(ident)
     transcript = parse(Path(document.path).read_text(encoding="utf-8"))
     about_me = None

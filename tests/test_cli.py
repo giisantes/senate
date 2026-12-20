@@ -179,7 +179,6 @@ def test_chatgpt_import_search_and_handoff(make_gpt_export, tmp_path):
 
 
 def test_handoff_with_memory(tmp_path):
-    invoke("index")
     assert "no 'About me'" in runner.invoke(app, ["handoff", "aaaabbbb", "--with-memory"]).output
     runner.invoke(app, ["memory", "import", "-"], input="Studies history\n")
     brief = invoke("handoff", "aaaabbbb", "--with-memory").output

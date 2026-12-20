@@ -48,6 +48,10 @@ class Layout:
         return self.root / "projects"
 
     @property
+    def chatgpt(self) -> Path:
+        return self.root / "chatgpt"
+
+    @property
     def trash(self) -> Path:
         return self.root / ".trash"
 

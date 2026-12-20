@@ -17,7 +17,7 @@ MARKER = "<!-- managed by ctxport: `ctxport skill install` rewrites this file --
 
 SKILL_MD = f"""---
 name: {SKILL_NAME}
-description: Search and read the user's past claude.ai chats, projects and artifacts, and earlier Claude Code sessions, archived locally by ctxport. Use when the user refers to something discussed before ("we talked about", "in my claude.ai chat", "last time", "that artifact"), asks what they decided earlier, or wants context from a claude.ai project.
+description: Search and read the user's past claude.ai and ChatGPT chats, claude.ai projects and artifacts, and earlier Claude Code sessions, archived locally by ctxport. Use when the user refers to something discussed before ("we talked about", "in my claude.ai chat", "in ChatGPT", "last time", "that artifact"), asks what they decided earlier, or wants context from a claude.ai project.
 allowed-tools: Bash(ctxport search *) Bash(ctxport view *) Bash(ctxport artifacts *) Bash(ctxport projects)
 ---
 
@@ -25,12 +25,13 @@ allowed-tools: Bash(ctxport search *) Bash(ctxport view *) Bash(ctxport artifact
 
 # Searching past conversations with ctxport
 
-The user's claude.ai chats and earlier Claude Code sessions are archived on this
+The user's claude.ai and ChatGPT chats and earlier Claude Code sessions are archived on this
 machine. Search them instead of asking the user to repeat themselves.
 
 1. Search with a few distinctive words from the topic, not a sentence:
    `ctxport search <words> --json --limit 10`
-   - `--source app` for claude.ai only, `--source code` for Claude Code sessions only.
+   - `--source app` for claude.ai only, `--source chatgpt` for ChatGPT only,
+     `--source code` for Claude Code sessions only.
    - `--project <name>` for one claude.ai project or one code folder.
    - `--since 30d` or `--since 2026-11-01` when the user gives a time frame.
    Every word must appear, so if nothing comes back, retry with fewer or different words.
@@ -49,7 +50,7 @@ machine. Search them instead of asking the user to repeat themselves.
 - Say which chat or session an answer came from (its title and date).
 - Past decisions may be out of date: the user's messages in this session win.
 - If the archive looks empty or stale, tell the user to run
-  `ctxport import <export.zip>` with a fresh claude.ai export.
+  `ctxport import <export.zip>` with a fresh claude.ai or ChatGPT export.
 """
 
 

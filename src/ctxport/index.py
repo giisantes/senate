@@ -15,14 +15,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-Source = Literal["app", "code"]
+Source = Literal["app", "code", "chatgpt"]
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
-SCHEMA = """
+DOCUMENTS_TABLE = """
 CREATE TABLE IF NOT EXISTS documents (
     id INTEGER PRIMARY KEY,
-    source TEXT NOT NULL CHECK (source IN ('app', 'code')),
+    source TEXT NOT NULL CHECK (source IN ('app', 'code', 'chatgpt')),
     ext_id TEXT NOT NULL,
     title TEXT NOT NULL DEFAULT '',
     project TEXT NOT NULL DEFAULT '',
@@ -31,8 +31,15 @@ CREATE TABLE IF NOT EXISTS documents (
     path TEXT NOT NULL,
     fingerprint TEXT NOT NULL,
     UNIQUE (source, ext_id)
-);
-CREATE INDEX IF NOT EXISTS documents_updated ON documents (updated);
+)
+"""
+DOCUMENTS_INDEX = "CREATE INDEX IF NOT EXISTS documents_updated ON documents (updated)"
+
+SCHEMA = (
+    DOCUMENTS_TABLE
+    + ";\n"
+    + DOCUMENTS_INDEX
+    + """;
 CREATE VIRTUAL TABLE IF NOT EXISTS documents_fts USING fts5 (
     title, body, tokenize = 'porter unicode61 remove_diacritics 2'
 );
@@ -44,6 +51,7 @@ CREATE TABLE IF NOT EXISTS projects (
     fingerprint TEXT NOT NULL
 );
 """
+)
 
 # Match highlighting in snippets: control characters cannot clash with chat text
 # or with terminal markup.
@@ -111,9 +119,32 @@ class Index:
             raise LookupFailed(
                 f"{self.path} was written by a newer ctxport. Upgrade, or delete it to rebuild."
             )
+        if version == 1:
+            self._widen_sources()
         self.db.executescript(SCHEMA)
         self.db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         self.db.commit()
+
+    def _widen_sources(self) -> None:
+        """v1 -> v2: allow the `chatgpt` source.
+
+        SQLite cannot change a CHECK constraint in place, so the table is copied.
+        Row IDs are kept, so the full-text index (keyed by rowid) stays valid.
+        """
+        # Python's sqlite3 does not open a transaction before DDL, so open one
+        # explicitly: a crash mid-copy then leaves the v1 table untouched.
+        self.db.execute("BEGIN")
+        with self.db:
+            self.db.execute("ALTER TABLE documents RENAME TO documents_v1")
+            self.db.execute("DROP INDEX IF EXISTS documents_updated")
+            self.db.execute(DOCUMENTS_TABLE)
+            self.db.execute(DOCUMENTS_INDEX)
+            self.db.execute(
+                "INSERT INTO documents (id, source, ext_id, title, project, created, updated,"
+                " path, fingerprint) SELECT id, source, ext_id, title, project, created, updated,"
+                " path, fingerprint FROM documents_v1"
+            )
+            self.db.execute("DROP TABLE documents_v1")
 
     def close(self) -> None:
         self.db.close()

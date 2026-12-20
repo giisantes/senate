@@ -1,26 +1,27 @@
 # claude-app-to-terminal
 
-**Give Claude Code what the Claude app already knows:** your memory, your projects and your chat history, searchable in the terminal.
+**Give your coding agents what your chat apps already know:** your memory, your projects and your chat history, searchable in the terminal and carried from one model to another.
 
-Your claude.ai chats, projects, artifacts and memory become local files, searchable alongside your Claude Code sessions and linked into `CLAUDE.md`, so Claude Code has the context you built up in the app. You run it with the `ctxport` command.
+Your claude.ai and ChatGPT chats, claude.ai projects, artifacts and memory become local files, searchable alongside your Claude Code sessions. ctxport links that context into Claude Code (`CLAUDE.md`), Codex (`AGENTS.md`) and Gemini CLI (`GEMINI.md`), and turns any chat into a brief another model can continue from. You run it with the `ctxport` command.
 
 > [!WARNING]
-> **Unofficial.** claude-app-to-terminal is not affiliated with, endorsed by or supported by Anthropic. It reads Anthropic's official data export, whose format is undocumented and may change at any time, so imports can break without notice.
+> **Unofficial.** claude-app-to-terminal is not affiliated with, endorsed by or supported by Anthropic or OpenAI. It reads their official data exports, whose formats are undocumented and may change at any time, so imports can break without notice.
 >
-> ctxport never contacts claude.ai or any other server: it only reads the export you download yourself and Claude Code's files on your computer. A future opt-in live mode would use claude.ai's private web endpoints, and automated access to claude.ai may breach the [Consumer Terms](https://www.anthropic.com/legal/consumer-terms) (section 3.7). It will stay opt-in and clearly marked.
+> ctxport never contacts claude.ai, chatgpt.com or any other server: it only reads the exports you download yourself and your agents' files on your computer. A future opt-in live mode would use claude.ai's private web endpoints, and automated access to claude.ai may breach the [Consumer Terms](https://www.anthropic.com/legal/consumer-terms) (section 3.7). It will stay opt-in and clearly marked.
 
 ## What it does
 
 | Command | What happens |
 | --- | --- |
-| `ctxport import export.zip` | Writes one Markdown file per claude.ai chat, with metadata, one folder per project, and each artifact as a real file. Re-imports rewrite only what changed. |
+| `ctxport import export.zip` | Writes one Markdown file per chat, with metadata. Takes a claude.ai export (plus one folder per project, and each artifact as a real file) or a ChatGPT export, and tells them apart itself. Re-imports rewrite only what changed. |
 | `ctxport artifacts ID` | Lists the artifacts and files saved from a chat. |
 | `ctxport memory import -` | Stores the memory and preferences you copy out of claude.ai. |
-| `ctxport memory link` | Gives that memory to Claude Code in every project (or one, with `--into`). |
+| `ctxport memory link` | Gives that memory to Claude Code in every project (or one, with `--into`). Add `--agent codex` or `--agent gemini` for the others. |
 | `ctxport skill install` | Lets Claude Code search your archive itself when you mention past chats. |
-| `ctxport search words…` | Full-text search over claude.ai chats and Claude Code sessions, filtered by source, project and date. |
+| `ctxport search words…` | Full-text search over claude.ai and ChatGPT chats and Claude Code sessions, filtered by source, project and date. |
+| `ctxport handoff ID` | Prints a brief of a chat or session that another model can continue from. |
 | `ctxport view ID` | Reads a chat or session in the terminal. |
-| `ctxport link PROJECT` | Adds a managed block to `CLAUDE.local.md` that imports the project's instructions and lists its knowledge files. |
+| `ctxport link PROJECT` | Adds a managed block to `CLAUDE.local.md` (or the file `--agent` names) that imports the project's instructions and lists its knowledge files. |
 | `ctxport index` | Indexes Claude Code sessions (also done automatically before each search). |
 
 Claude Code deletes session transcripts after 30 days by default (sessions from the Claude desktop app are exempt). ctxport keeps a Markdown copy of each session's conversation text, so old sessions stay searchable.
@@ -59,10 +60,21 @@ uv tool install git+https://github.com/giisantes/claude-app-to-terminal   # or: 
 
 To update, download a fresh export and import it again. Unchanged chats are skipped.
 
+### ChatGPT too
+
+In ChatGPT, open **Settings > Data controls > Export data**. OpenAI emails you a link to a zip. Import it the same way; ctxport recognises the format:
+
+```sh
+ctxport import ~/Downloads/chatgpt-export.zip
+ctxport search borrow checker --source chatgpt
+```
+
+ctxport keeps the branch of each chat you last saw (not the answers you regenerated or edited away), and leaves out tool output and hidden system messages. Uploaded files and generated images aren't in the export; an image shows as `> Image`.
+
 ## Search
 
 ```
-ctxport search WORDS... [--source all|app|code] [--project TEXT]
+ctxport search WORDS... [--source all|app|code|chatgpt] [--project TEXT]
                         [--since DATE] [--until DATE] [--limit N] [--json]
 ```
 
@@ -85,6 +97,39 @@ ctxport search WORDS... [--source all|app|code] [--project TEXT]
 - `CLAUDE.local.md` is personal: add it to `.gitignore`. ctxport warns if it isn't ignored, and refuses to write to a file git tracks unless you pass `--force`.
 - `--global` writes to `~/.claude/CLAUDE.md` instead. `ctxport unlink PROJECT` removes the block.
 - Claude Code asks once to approve imports from outside the project folder.
+
+## Codex and Gemini CLI
+
+`link`, `unlink`, `memory link` and `memory unlink` take `--agent` (`-a`): `claude` (the default), `codex` or `gemini`.
+
+| Agent | Global file (`--global`, and the default for `memory link`) | Project file (the default for `link`) | How the block points at your context |
+| --- | --- | --- | --- |
+| Claude Code | `~/.claude/CLAUDE.md` | `CLAUDE.local.md` | One `@~/…` import line |
+| Codex | `~/.codex/AGENTS.md` (or `$CODEX_HOME`) | `AGENTS.md` | A copy of the content |
+| Gemini CLI | `~/.gemini/GEMINI.md` | `GEMINI.md` | One `@/absolute/path.md` import line |
+
+```sh
+ctxport memory link --agent codex            # every Codex session knows your memory
+ctxport link "Coursework helper" -a gemini   # this repo's GEMINI.md gets the project
+```
+
+Codex can't import files, so its block holds a copy. ctxport remembers every copy it writes (in `links.json` in the archive) and rewrites it whenever you run `ctxport import` or `ctxport memory import`, so it never goes stale; delete the block by hand or run `unlink` and it stops. Codex reads only the first 32 KiB of instruction files by default, and ctxport warns when a copy makes the file larger than that.
+
+`AGENTS.md` and `GEMINI.md` are usually committed to the repository, and ctxport refuses to write personal context into a file git tracks unless you pass `--force`. For those two agents the global file is the safer place.
+
+## Carry a conversation to another model
+
+Hit a usage limit halfway through something, or want a second opinion from a different model? `handoff` turns any archived chat or session into a brief the next model can pick up from:
+
+```sh
+ctxport handoff 1a2b3c4d                         # print it, to paste into any chat
+ctxport handoff 1a2b3c4d | codex exec -          # or pipe it straight into an agent
+ctxport handoff 1a2b3c4d --task "Write the tests" --with-memory -o brief.md
+```
+
+The brief keeps the first message (what you asked) and as many of the latest messages as fit `--budget` (12,000 characters by default), and notes how many it left out. `--with-memory` adds your imported memory as an "About me" section. The transcript is framed as a record, not instructions, and any `@path` in it is made inert, so text in an old chat can't make the next agent read your files.
+
+To hand off a Claude Code session you're in, run `ctxport index` first so ctxport has its latest messages.
 
 ## Artifacts
 
@@ -135,11 +180,13 @@ Each import replaces the previous copy. Memory is personal, so ctxport never wri
 | Projects | `projects/name-id/` with `instructions.md`, `docs/` and `CONTEXT.md` |
 | Artifacts | `chats/YYYY/MM/<chat>/artifacts/` |
 | Memory | `memory/` with `files/`, `preferences.md` and the generated `CONTEXT.md` |
+| ChatGPT chats | `chatgpt/YYYY/MM/YYYY-MM-DD-title-id.md` |
 | Claude Code copies | `code/<folder>/YYYY-MM-DD-id.md` |
+| Copies written for Codex | listed in `links.json` |
 | Index | `index.sqlite` (a cache: delete it and re-import to rebuild) |
 | Replaced or pruned files | `.trash/` |
 
-ctxport only reads Claude Code's folder (`~/.claude`, or `CLAUDE_CONFIG_DIR`). It writes there only when you run `ctxport link --global`. To delete everything ctxport stored, delete the archive folder.
+ctxport only reads Claude Code's folder (`~/.claude`, or `CLAUDE_CONFIG_DIR`). It writes to an agent's folder (`~/.claude`, `~/.codex`, `~/.gemini`) only when you run `link --global` or `memory link`, and only between its own markers. To delete everything ctxport stored, delete the archive folder.
 
 ## What the export does and doesn't include
 
@@ -155,7 +202,8 @@ If an import fails or looks wrong after Anthropic changes the export, open an is
 
 ## Roadmap
 
-- **0.4:** attachments; search ranking that favours recent chats; `view` paging by message.
+- **Next:** index Codex CLI and Gemini CLI sessions; ChatGPT memory; `handoff` for the latest session in this folder without an ID. See [the multi-model plan](docs/multi-model-plan.md).
+- **Later:** attachments; search ranking that favours recent chats; `view` paging by message.
 - **Later, maybe:** an opt-in live sync (read-only, credentials in the system keyring), only if it can be done without breaking Anthropic's terms.
 
 ## Licence

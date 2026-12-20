@@ -159,3 +159,53 @@ def test_link_survives_project_rename(make_export, tmp_path):
     )
     assert "Renamed project" in target.read_text()
     assert "Already linked" in invoke("link", "renamed").output
+
+
+def test_chatgpt_import_search_and_handoff(make_gpt_export, tmp_path):
+    from tests.conftest import GPT_CHAT
+
+    out = invoke("import", str(make_gpt_export())).output
+    assert "ChatGPT chats: 1 new" in out
+    found = json.loads(invoke("search", "borrow", "--source", "chatgpt", "--json").output)
+    assert found[0]["id"] == GPT_CHAT and found[0]["source"] == "chatgpt"
+    assert "ChatGPT" in invoke("search", "borrow").output
+    assert "ChatGPT chats:        1" in invoke("status").output
+
+    brief = invoke("handoff", GPT_CHAT[:8], "--task", "Explain lifetimes").output
+    assert "from ChatGPT to you" in brief and brief.rstrip().endswith("Explain lifetimes")
+    written = tmp_path / "brief.md"
+    assert "Wrote the brief" in invoke("handoff", GPT_CHAT[:8], "-o", str(written)).output
+    assert written.read_text().startswith("# Handoff:")
+
+
+def test_handoff_with_memory(tmp_path):
+    invoke("index")
+    assert "no 'About me'" in runner.invoke(app, ["handoff", "aaaabbbb", "--with-memory"]).output
+    runner.invoke(app, ["memory", "import", "-"], input="Studies history\n")
+    brief = invoke("handoff", "aaaabbbb", "--with-memory").output
+    assert "## About me" in brief and "Studies history" in brief
+    assert "from Claude Code" in brief
+
+
+def test_link_for_codex_and_gemini(monkeypatch, make_export, tmp_path):
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex"))
+    invoke("import", str(make_export([conversation()], [project()])))
+    runner.invoke(app, ["memory", "import", "-"], input="Likes Rust\n")
+
+    out = invoke("memory", "link", "--agent", "codex").output
+    assert "for Codex" in out and "this is a copy" in out
+    codex = tmp_path / "codex" / "AGENTS.md"
+    assert "Likes Rust" in codex.read_text()
+
+    runner.invoke(app, ["memory", "import", "-"], input="Likes Go\n")
+    assert "Likes Go" in codex.read_text()
+    assert "Removed memory" in invoke("memory", "unlink", "--agent", "codex").output
+
+    out = invoke("link", "Coursework", "--agent", "gemini").output
+    assert "for Gemini CLI" in out
+    gemini = (tmp_path / "GEMINI.md").read_text()
+    assert "ctxport:begin project=33333333" in gemini and "\n@/" in gemini
+    assert "Removed" in invoke("unlink", "Coursework", "-a", "gemini").output
+
+    result = runner.invoke(app, ["link", "Coursework", "--into", "x.md", "--global"])
+    assert result.exit_code != 0

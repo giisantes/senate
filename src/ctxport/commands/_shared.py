@@ -1,0 +1,80 @@
+"""What every command module shares: the consoles, the archive, option types."""
+
+from __future__ import annotations
+
+import re
+from datetime import UTC, datetime, timedelta
+from enum import StrEnum
+from pathlib import Path
+from typing import Annotated
+
+import typer
+from rich.console import Console
+
+from ctxport.agents import Agent
+from ctxport.index import Index, Source
+from ctxport.paths import Layout, default_layout
+
+# soft_wrap: never break lines ourselves, so paths stay whole when output is piped
+# to another program (coding agents read it that way).
+out = Console(soft_wrap=True)
+err = Console(stderr=True, soft_wrap=True)
+
+RELATIVE = re.compile(r"^(\d+)([dwmy])$")
+
+
+class SourceChoice(StrEnum):
+    all = "all"
+    app = "app"
+    code = "code"
+    chatgpt = "chatgpt"
+
+    def as_source(self) -> Source | None:
+        return None if self is SourceChoice.all else self.value  # type: ignore[return-value]
+
+
+SOURCE_LABELS: dict[str, str] = {"app": "claude.ai", "code": "Claude Code", "chatgpt": "ChatGPT"}
+
+AgentOption = Annotated[
+    Agent,
+    typer.Option("--agent", "-a", help="Which coding agent reads it: claude, codex or gemini."),
+]
+IntoOption = Annotated[
+    Path | None,
+    typer.Option(help="The file to edit. Default: the agent's personal project file."),
+]
+GlobalOption = Annotated[
+    bool, typer.Option("--global", help="The agent's global file (every project).")
+]
+ForceOption = Annotated[bool, typer.Option(help="Allow a file that git tracks.")]
+
+_opened: list[Index] = []
+
+
+def open_archive() -> tuple[Layout, Index]:
+    layout = default_layout()
+    layout.ensure()
+    index = Index(layout.index_db)
+    _opened.append(index)
+    return layout, index
+
+
+def close_all() -> None:
+    while _opened:
+        _opened.pop().close()
+
+
+def parse_date(value: str | None, *, end: bool = False) -> datetime | None:
+    """`2026-12-01`, or relative: `7d`, `2w`, `3m`, `1y`. An end date includes its day."""
+    if not value:
+        return None
+    relative = RELATIVE.match(value.strip().lower())
+    if relative:
+        amount, unit = int(relative[1]), relative[2]
+        days = amount * {"d": 1, "w": 7, "m": 30, "y": 365}[unit]
+        return datetime.now(UTC) - timedelta(days=days)
+    try:
+        day = datetime.strptime(value.strip(), "%Y-%m-%d").replace(tzinfo=UTC)
+    except ValueError as exc:
+        raise typer.BadParameter("Use YYYY-MM-DD, or 7d / 2w / 3m / 1y.") from exc
+    return day + timedelta(days=1) if end else day

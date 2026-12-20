@@ -124,3 +124,40 @@ def test_newer_schema_is_refused(layout):
     db.close()
     with pytest.raises(LookupFailed, match="newer ctxport"):
         Index(layout.root / "future.sqlite")
+
+
+def test_v1_index_is_migrated_in_place(tmp_path):
+    import sqlite3
+
+    from ctxport.index import SCHEMA_VERSION, Document, Index
+
+    path = tmp_path / "old.sqlite"
+    db = sqlite3.connect(path)
+    db.executescript(
+        """
+        CREATE TABLE documents (
+            id INTEGER PRIMARY KEY,
+            source TEXT NOT NULL CHECK (source IN ('app', 'code')),
+            ext_id TEXT NOT NULL, title TEXT NOT NULL DEFAULT '',
+            project TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '',
+            updated TEXT NOT NULL DEFAULT '', path TEXT NOT NULL, fingerprint TEXT NOT NULL,
+            UNIQUE (source, ext_id));
+        CREATE INDEX documents_updated ON documents (updated);
+        CREATE VIRTUAL TABLE documents_fts USING fts5 (
+            title, body, tokenize = 'porter unicode61 remove_diacritics 2');
+        INSERT INTO documents VALUES (7, 'app', 'old-chat', 'Old', '', '', '2026-01-01', 'p', 'f');
+        INSERT INTO documents_fts (rowid, title, body) VALUES (7, 'Old', 'zebra crossing');
+        PRAGMA user_version = 1;
+        """
+    )
+    db.commit()
+    db.close()
+
+    index = Index(path)
+    try:
+        assert index.db.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
+        assert [hit.document.ext_id for hit in index.search("zebra")] == ["old-chat"]
+        index.upsert(Document("chatgpt", "new", "New", "", "", "2026-02-01", "p2", "f2"), "giraffe")
+        assert index.counts() == {"app": 1, "chatgpt": 1}
+    finally:
+        index.close()

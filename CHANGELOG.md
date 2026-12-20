@@ -2,6 +2,24 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+These are new features that don't break anything, so the next release should be 0.4.0 rather than 0.3.1.
+
+### Added
+
+- `ctxport import` reads ChatGPT's data export as well as claude.ai's, and tells them apart itself. ChatGPT chats are saved as Markdown, keep the branch you last saw, and are searchable with `--source chatgpt`.
+- `--agent claude|codex|gemini` on `link`, `unlink`, `memory link` and `memory unlink`, so your memory and claude.ai projects reach Codex (`AGENTS.md`) and Gemini CLI (`GEMINI.md`) too. Codex has no import syntax, so it gets a copy that ctxport refreshes after every import, with a warning past Codex's 32 KiB limit.
+- `ctxport handoff ID`: a brief of any archived chat or session for another model to continue from, with `--task`, `--with-memory`, `--budget` and `--output`. The transcript is framed as data and its `@path` imports are made inert.
+- `docs/multi-model-plan.md`: where the project is heading.
+
+### Changed
+
+- The search index moves to schema version 2 to allow the `chatgpt` source. Existing archives migrate in place on first run, in one transaction; nothing is re-imported.
+- The CLI is split into `ctxport/commands/` (archive, context, handoff, skills); `ctxport/cli.py` only wires them together. Behaviour and defaults are unchanged.
+- The Claude Code skill also mentions ChatGPT chats and `--source chatgpt`.
+- A managed block's copied content can't contain ctxport's own marker lines, so it can't end its block early.
+
 ## [0.3.1] - Unreleased
 
 ### Changed

@@ -1,7 +1,8 @@
-"""Add or remove ctxport's managed import blocks in a CLAUDE.md file.
+"""Add or remove ctxport's managed blocks in an agent's context file.
 
-A block is two marker comments around one `@import` line. Everything outside
-the markers is left exactly as it was.
+A block is two marker comments around a body: one `@import` line for agents
+that support imports, or a copy of the content for agents that don't (see
+`ctxport.agents`). Everything outside the markers is left exactly as it was.
 """
 
 from __future__ import annotations
@@ -70,17 +71,30 @@ def is_ignored(path: Path) -> bool:
 
 
 def add_block(target: Path, key: str, context_file: Path, *, force: bool = False) -> LinkResult:
+    """Import `context_file` into a Claude Code memory file."""
+    return put_block(target, key, import_line(context_file), force=force)
+
+
+def strip_markers(text: str) -> str:
+    """Remove ctxport marker lines, so copied content cannot end its own block early."""
+    return re.sub(r"^<!-- ctxport:(begin|end) .*-->\n?", "", text, flags=re.M)
+
+
+def put_block(target: Path, key: str, body: str, *, force: bool = False) -> LinkResult:
+    """Write `body` between this key's markers in `target`, adding the block if needed."""
     warnings: list[str] = []
     if target.exists() and is_tracked(target) and not force:
         raise LinkRefused(
-            f"{target} is tracked by git. The import points at a file on your machine only, "
-            "so it would break for anyone else and reveal a local path. Use CLAUDE.local.md, "
-            "or pass --force."
+            f"{target} is tracked by git. The block points at files on your machine and may "
+            "hold personal context, so it would break for anyone else and could leak. Use a "
+            "personal file (CLAUDE.local.md, or the agent's global file), or pass --force."
         )
     if target.name == "CLAUDE.local.md" and in_repo(target) and not is_ignored(target):
         warnings.append(f"{target.name} is not in .gitignore. Add it so it stays personal.")
+    elif target.name != "CLAUDE.local.md" and in_repo(target) and not is_ignored(target):
+        warnings.append(f"{target.name} is in a git repository: don't commit this block.")
 
-    block = f"{BEGIN.format(key=key)}\n{import_line(context_file)}\n{END.format(key=key)}\n"
+    block = f"{BEGIN.format(key=key)}\n{strip_markers(body).strip()}\n{END.format(key=key)}\n"
     old = target.read_text(encoding="utf-8") if target.exists() else ""
     pattern = _block_pattern(key)
     if pattern.search(old):
@@ -95,6 +109,10 @@ def add_block(target: Path, key: str, context_file: Path, *, force: bool = False
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(new, encoding="utf-8")
     return LinkResult(target, True, warnings)
+
+
+def has_block(target: Path, key: str) -> bool:
+    return target.exists() and bool(_block_pattern(key).search(target.read_text(encoding="utf-8")))
 
 
 def remove_block(target: Path, key: str) -> bool:

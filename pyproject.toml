@@ -1,13 +1,13 @@
 [project]
 name = "claude-app-to-terminal"
 version = "0.3.1"
-description = "Give Claude Code what the Claude app already knows: your memory, projects and chat history, searchable in the terminal. Unofficial."
+description = "Give your coding agents what your chat apps already know: claude.ai and ChatGPT history, memory and projects, searchable in the terminal and carried into Claude Code, Codex and Gemini CLI. Unofficial."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "giisantes" }]
 requires-python = ">=3.12"
-keywords = ["claude", "claude-ai", "claude-code", "memory", "chat-history", "cli", "export", "search"]
+keywords = ["claude", "claude-ai", "claude-code", "chatgpt", "codex", "gemini-cli", "memory", "chat-history", "cli", "export", "search"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",

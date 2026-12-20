@@ -23,9 +23,17 @@ def test_targets_per_agent(monkeypatch, tmp_path):
     assert target_file(Agent.gemini, tmp_path / "x.md", True) == (tmp_path / "x.md").resolve()
 
 
-def test_gemini_uses_an_absolute_import(tmp_path):
+def test_claude_imports_and_gemini_copies(tmp_path):
     context = _context(tmp_path)
-    assert block_body(Agent.gemini, context) == "@" + context.resolve().as_posix()
+    assert block_body(Agent.claude, context).startswith("@")
+    assert block_body(Agent.gemini, context) == context.read_text()
+
+
+def test_relative_agent_home_is_made_absolute(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CODEX_HOME", "relative-codex")
+    target = target_file(Agent.codex, None, True)
+    assert target.is_absolute() and target == tmp_path / "relative-codex" / "AGENTS.md"
 
 
 def test_codex_gets_a_copy_that_refreshes(layout, tmp_path):
@@ -77,8 +85,16 @@ def test_warnings_for_large_copies_and_spaced_paths(layout, tmp_path):
     result = link(layout, Agent.codex, tmp_path / "AGENTS.md", "memory", big, force=False)
     assert any("32 KiB" in w for w in result.warnings)
 
-    spaced = tmp_path / "with space" / "CONTEXT.md"
-    spaced.parent.mkdir()
-    spaced.write_text("hi")
-    result = link(layout, Agent.gemini, tmp_path / "GEMINI.md", "memory", spaced, force=False)
-    assert any("space" in w for w in result.warnings)
+    small = _context(tmp_path / "g", "x" * (agents.CODEX_LIMIT_BYTES + 10))
+    result = link(layout, Agent.gemini, tmp_path / "GEMINI.md", "memory", small, force=False)
+    assert not any("32 KiB" in w for w in result.warnings)  # a Codex-only limit
+
+
+def test_drop_copies_removes_deleted_text(layout, tmp_path):
+    context = _context(tmp_path)
+    codex, gemini = tmp_path / "AGENTS.md", tmp_path / "GEMINI.md"
+    link(layout, Agent.codex, codex, "memory", context, force=False)
+    link(layout, Agent.gemini, gemini, "project=1", context, force=False)
+    assert agents.drop_copies(layout, "memory") == [codex]
+    assert "Likes Rust" not in codex.read_text()
+    assert [c.key for c in agents._copies(layout)] == ["project=1"]

@@ -64,7 +64,7 @@ def _report(result: LinkResult, agent: Agent, what: str) -> None:
     if result.changed and spec.approval_note:
         out.print(f"[dim]{spec.approval_note}[/]")
     if result.changed and spec.style == "copy":
-        out.print(f"[dim]{spec.label} can't import files, so this is a copy. ctxport updates it[/]")
+        out.print(f"[dim]{spec.label} gets a copy, not an import. ctxport updates it[/]")
         out.print("[dim]whenever you run `ctxport import` or `ctxport memory import`.[/]")
 
 
@@ -197,7 +197,11 @@ def memory_unlink(
 @memory_app.command("clear")
 def memory_clear() -> None:
     """Move stored memory and preferences to the trash."""
-    if memory.clear(default_layout()):
-        out.print("Memory moved to the trash. Run `ctxport memory unlink` to remove the import.")
+    layout = default_layout()
+    if memory.clear(layout):
+        out.print("Memory moved to the trash.")
+        for path in agents.drop_copies(layout, MEMORY_KEY):
+            out.print(f"Removed the copy from {path}")
+        out.print("[dim]Claude Code's import line stays until you run `ctxport memory unlink`.[/]")
     else:
         out.print("No memory stored.")

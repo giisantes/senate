@@ -4,11 +4,12 @@ Each agent reads Markdown context files, but they differ in two ways:
 
 - **Where** the files live: a global file in the agent's home folder, and a file
   in the project.
-- **How** a file can point at another. Claude Code and Gemini CLI expand `@path`
-  imports, so the managed block is one import line and always reads the latest
-  content. Codex has no import syntax, so the block holds a copy of the content,
-  and ctxport records the copy in `links.json` so `refresh_copies` can rewrite it
-  whenever the content changes.
+- **How** a file can point at another. Claude Code expands `@path` imports from
+  anywhere, so its block is one import line and always reads the latest content.
+  Codex has no import syntax, and Gemini CLI only imports from directories it
+  allows (normally the workspace, which ctxport's archive is not in), so their
+  blocks hold a copy of the content. ctxport records each copy in `links.json` so
+  `refresh_copies` can rewrite it whenever the content changes.
 
 Adding an agent means adding one `AgentSpec` to `AGENTS`; nothing else changes.
 """
@@ -23,7 +24,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
-from ctxport.link import LinkResult, has_block, import_line, put_block
+from ctxport.link import LinkResult, has_block, import_line, put_block, remove_block
 from ctxport.paths import Layout, claude_config_dir
 from ctxport.store import atomic_write
 
@@ -73,25 +74,25 @@ AGENTS: dict[Agent, AgentSpec] = {
         label="Gemini CLI",
         global_file=lambda: _gemini_home() / "GEMINI.md",
         project_file="GEMINI.md",
-        style="import",
+        style="copy",
     ),
 }
 
 
 def target_file(agent: Agent, into: Path | None, global_: bool) -> Path:
-    """The file to edit: `--into` as given, the agent's global file, or its project file."""
+    """The file to edit: `--into` as given, the agent's global file, or its project file.
+
+    Always absolute: copies are refreshed later from whatever folder ctxport runs in.
+    """
     if into is not None:
         return into.expanduser().resolve()
     spec = AGENTS[agent]
-    return spec.global_file() if global_ else Path(spec.project_file).resolve()
+    chosen = spec.global_file() if global_ else Path(spec.project_file)
+    return chosen.expanduser().resolve()
 
 
 def block_body(agent: Agent, context_file: Path) -> str:
     """What goes between the markers for this agent."""
-    if agent is Agent.gemini:
-        # Gemini CLI resolves `@/absolute/path.md`; `~` and escaped spaces are not
-        # documented, so the plain absolute path is the safe form.
-        return "@" + context_file.expanduser().resolve().as_posix()
     if AGENTS[agent].style == "import":
         return import_line(context_file)
     return context_file.read_text(encoding="utf-8")
@@ -103,11 +104,9 @@ def link(
     """Add or update a managed block, and remember copies so they can be refreshed."""
     result = put_block(target, key, block_body(agent, context_file), force=force)
     warnings = list(result.warnings)
-    if agent is Agent.gemini and " " in str(context_file.resolve()):
-        warnings.append("The archive path has a space, which Gemini CLI imports may not handle.")
     if AGENTS[agent].style == "copy":
-        _remember(layout, Copy(str(target), key, str(context_file)))
-        if target.stat().st_size > CODEX_LIMIT_BYTES:
+        _remember(layout, Copy(str(target), key, str(context_file.resolve())))
+        if agent is Agent.codex and target.stat().st_size > CODEX_LIMIT_BYTES:
             warnings.append(
                 f"{target.name} is over 32 KiB; Codex reads only the first 32 KiB by default "
                 "(raise project_doc_max_bytes in ~/.codex/config.toml)."
@@ -175,3 +174,21 @@ def refresh_copies(layout: Layout) -> list[Path]:
     if kept or _registry(layout).exists():
         _save(layout, kept)
     return changed
+
+
+def drop_copies(layout: Layout, key: str) -> list[Path]:
+    """Remove every copy written under `key`, for when its source is deleted.
+
+    An import line to a deleted file shows nothing, but a copy would keep the
+    deleted text in the agent's file, so copies are taken out instead.
+    """
+    removed: list[Path] = []
+    kept: list[Copy] = []
+    for copy in _copies(layout):
+        if copy.key != key:
+            kept.append(copy)
+        elif remove_block(Path(copy.target), key):
+            removed.append(Path(copy.target))
+    if removed or _registry(layout).exists():
+        _save(layout, kept)
+    return removed

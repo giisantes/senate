@@ -30,7 +30,7 @@ ctxport already solves half of this for one direction: it turns claude.ai's expo
 ```
 
 - **Sources** are adapters: each parses its own format into Markdown plus an index row. `export.py` (claude.ai), `chatgpt.py` (new) and `claude_code.py`.
-- **Agents** are a small strategy table in `agents.py`: where the agent's global and project context files live, and how a block points at ctxport's content. Claude Code and Gemini CLI support `@file` imports, so the block is one import line. Codex has no import syntax, so the block holds a copy of the content, which ctxport refreshes whenever the content changes.
+- **Agents** are a small strategy table in `agents.py`: where the agent's global and project context files live, and how a block points at ctxport's content. Claude Code imports `@file` from anywhere, so its block is one import line. Codex has no import syntax, and Gemini CLI only imports from folders it allows, so their blocks hold a copy of the content, which ctxport refreshes whenever the content changes.
 - **Handoff** reads any archived chat or session and prints a compact brief (recent turns within a character budget, plus optional memory) that you paste or pipe into another model.
 
 ## Phases
@@ -71,7 +71,7 @@ The multi-model chat interface itself (one window, switch models mid-conversatio
 | Risk | Mitigation |
 | --- | --- |
 | Export formats are undocumented and change | Lenient models, skip-and-report on bad records, synthetic fixtures for each known shape |
-| Codex copies go stale | ctxport records each copy and refreshes it after every memory or project import |
+| Copies for Codex and Gemini go stale | ctxport records each copy and refreshes it after every memory or project import |
 | Codex truncates instructions past 32 KiB by default | Warn when a copied block is over that size |
 | Handoff text steers the next model | The brief is framed as a record, and `@path` imports are neutralised |
 | Writing personal paths into a file git tracks | Refused without `--force`, as for `CLAUDE.md` today |

@@ -193,7 +193,7 @@ def test_link_for_codex_and_gemini(monkeypatch, make_export, tmp_path):
     runner.invoke(app, ["memory", "import", "-"], input="Likes Rust\n")
 
     out = invoke("memory", "link", "--agent", "codex").output
-    assert "for Codex" in out and "this is a copy" in out
+    assert "for Codex" in out and "gets a copy" in out
     codex = tmp_path / "codex" / "AGENTS.md"
     assert "Likes Rust" in codex.read_text()
 
@@ -204,8 +204,17 @@ def test_link_for_codex_and_gemini(monkeypatch, make_export, tmp_path):
     out = invoke("link", "Coursework", "--agent", "gemini").output
     assert "for Gemini CLI" in out
     gemini = (tmp_path / "GEMINI.md").read_text()
-    assert "ctxport:begin project=33333333" in gemini and "\n@/" in gemini
+    assert "ctxport:begin project=33333333" in gemini and "Project instructions" in gemini
     assert "Removed" in invoke("unlink", "Coursework", "-a", "gemini").output
 
     result = runner.invoke(app, ["link", "Coursework", "--into", "x.md", "--global"])
     assert result.exit_code != 0
+
+
+def test_memory_clear_removes_copies(monkeypatch, tmp_path):
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex"))
+    runner.invoke(app, ["memory", "import", "-"], input="Secret detail\n")
+    invoke("memory", "link", "-a", "codex")
+    out = invoke("memory", "clear").output
+    assert "Removed the copy" in out
+    assert "Secret detail" not in (tmp_path / "codex" / "AGENTS.md").read_text()

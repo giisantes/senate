@@ -106,14 +106,14 @@ ctxport search WORDS... [--source all|app|code|chatgpt] [--project TEXT]
 | --- | --- | --- | --- |
 | Claude Code | `~/.claude/CLAUDE.md` | `CLAUDE.local.md` | One `@~/…` import line |
 | Codex | `~/.codex/AGENTS.md` (or `$CODEX_HOME`) | `AGENTS.md` | A copy of the content |
-| Gemini CLI | `~/.gemini/GEMINI.md` | `GEMINI.md` | One `@/absolute/path.md` import line |
+| Gemini CLI | `~/.gemini/GEMINI.md` | `GEMINI.md` | A copy of the content |
 
 ```sh
 ctxport memory link --agent codex            # every Codex session knows your memory
 ctxport link "Coursework helper" -a gemini   # this repo's GEMINI.md gets the project
 ```
 
-Codex can't import files, so its block holds a copy. ctxport remembers every copy it writes (in `links.json` in the archive) and rewrites it whenever you run `ctxport import` or `ctxport memory import`, so it never goes stale; delete the block by hand or run `unlink` and it stops. Codex reads only the first 32 KiB of instruction files by default, and ctxport warns when a copy makes the file larger than that.
+Codex can't import files, and Gemini CLI only imports from folders it allows (normally your workspace, which ctxport's archive isn't in), so their blocks hold a copy. ctxport remembers every copy it writes (in `links.json` in the archive) and rewrites it whenever you run `ctxport import` or `ctxport memory import`, so it never goes stale; delete the block by hand or run `unlink` and it stops. Codex reads only the first 32 KiB of instruction files by default, and ctxport warns when a copy makes the file larger than that.
 
 `AGENTS.md` and `GEMINI.md` are usually committed to the repository, and ctxport refuses to write personal context into a file git tracks unless you pass `--force`. For those two agents the global file is the safer place.
 
@@ -169,7 +169,7 @@ The official export doesn't include claude.ai memory, and ctxport doesn't log in
 
 3. Link it: `ctxport memory link` adds it to `~/.claude/CLAUDE.md`, so every Claude Code session knows it. Use `--into ./CLAUDE.local.md` for one project only.
 
-Each import replaces the previous copy. Memory is personal, so ctxport never writes it into a file git tracks unless you pass `--force`, and warns when it grows past 40,000 characters, because Claude Code loads it into every session. `ctxport memory unlink` and `ctxport memory clear` undo both steps.
+Each import replaces the previous copy. Memory is personal, so ctxport never writes it into a file git tracks unless you pass `--force`, and warns when it grows past 40,000 characters, because Claude Code loads it into every session. `ctxport memory unlink` and `ctxport memory clear` undo both steps; `clear` also takes the copied memory out of any Codex or Gemini CLI file.
 
 ## Where your data lives
 

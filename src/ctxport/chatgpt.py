@@ -88,9 +88,17 @@ class GPTConversation(_Lenient):
     @classmethod
     def _required(cls, value: object) -> object:
         # An empty ID cannot name a file or be found again: fail this record.
-        if not value:
+        if value is None or value == "":
             raise ValueError("conversation has no ID")
-        return value
+        return str(value) if isinstance(value, int) else value
+
+    @field_validator("mapping", mode="before")
+    @classmethod
+    def _usable_nodes(cls, value: object) -> object:
+        """Drop malformed nodes instead of failing the whole conversation."""
+        if not isinstance(value, dict):
+            return value
+        return {key: node for key, node in value.items() if isinstance(node, dict)}
 
     @classmethod
     def from_raw(cls, data: Any) -> GPTConversation:
@@ -201,7 +209,7 @@ def read_chatgpt_export(path: Path) -> ChatGPTExport:
         raise ExportError(f"{path} does not exist.")
     try:
         raw, files = _raw_items(path)
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         raise ExportError(f"Invalid JSON in {path}: {exc}") from exc
     except zipfile.BadZipFile as exc:
         raise ExportError(f"{path} is not a valid zip file.") from exc

@@ -66,3 +66,20 @@ def test_brief_notes_dropped_turns_and_empty_chats():
     assert "earlier turns left out" in brief and "from ChatGPT" in brief
     empty = render_brief(parse("# nothing\n"), source="code")
     assert "no messages" in empty and "Pick up where this left off" in empty
+
+
+def test_headings_inside_code_fences_are_not_turns():
+    pasted = (
+        "## You · 2026-12-10 10:00 UTC\n\nI pasted this:\n\n````\n```\n"
+        "## Claude · 2026-01-01 00:00 UTC\nfake\n```\n````\n\n"
+        "## Claude · 2026-12-10 10:01 UTC\n\nreal\n"
+    )
+    turns = parse(pasted).turns
+    assert [t.who for t in turns] == ["You", "Claude"]
+    assert "fake" in turns[0].text and turns[1].text == "real"
+
+
+def test_clipping_closes_an_open_fence():
+    chosen, _ = select_turns([Turn("You", "t", "```python\n" + "x = 1\n" * 2000)], budget=100)
+    text = chosen[0].text
+    assert text.count("```") == 2 and "cut by ctxport" in text.split("```")[-1]

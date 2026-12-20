@@ -15,10 +15,11 @@ from dataclasses import dataclass
 
 from ctxport.store import neutralize_imports
 
-TURN = re.compile(r"^## (?P<who>[^\n·]+?) · (?P<at>\d{4}-\d\d-\d\d \d\d:\d\d UTC)$", re.M)
+TURN = re.compile(r"## (?P<who>[^\n·]+?) · (?P<at>\d{4}-\d\d-\d\d \d\d:\d\d UTC)$")
 FRONTMATTER = re.compile(r"\A---\n(?P<body>.*?)\n---\n", re.S)
 HTML_COMMENT = re.compile(r"<!--.*?-->\n?", re.S)
 HEADING = re.compile(r"^(#{1,4}) ", re.M)
+FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 DEFAULT_BUDGET = 12_000
 # A single turn longer than this is cut, so one pasted log can't fill the brief.
 TURN_CAP = 4_000
@@ -51,7 +52,7 @@ def parse(markdown: str) -> Transcript:
                 meta[key] = json.loads(value)
             except json.JSONDecodeError:
                 meta[key] = value
-    matches = list(TURN.finditer(markdown))
+    matches = _turn_starts(markdown)
     turns = []
     for number, match in enumerate(matches):
         end = matches[number + 1].start() if number + 1 < len(matches) else len(markdown)
@@ -59,6 +60,42 @@ def parse(markdown: str) -> Transcript:
         if text:
             turns.append(Turn(match["who"].strip(), match["at"], text))
     return Transcript(meta, turns)
+
+
+def _fence_after(fence: str | None, line: str) -> str | None:
+    """The open fence marker after `line`, given the one open before it."""
+    marker = FENCE.match(line)
+    if not marker:
+        return fence
+    run = marker.group(1)
+    if fence is None:
+        return run
+    closes = run[0] == fence[0] and len(run) >= len(fence) and not line.strip()[len(run) :]
+    return None if closes else fence
+
+
+def _open_fence(text: str) -> str | None:
+    """The fence marker still open at the end of `text`, if any."""
+    fence: str | None = None
+    for line in text.splitlines():
+        fence = _fence_after(fence, line)
+    return fence
+
+
+def _turn_starts(markdown: str) -> list[re.Match[str]]:
+    """Turn headings outside code fences, in one pass, so a heading pasted into
+    a message is not mistaken for the start of a new turn."""
+    starts: list[re.Match[str]] = []
+    fence: str | None = None
+    offset = 0
+    for line in markdown.splitlines(keepends=True):
+        before, fence = fence, _fence_after(fence, line)
+        if before is None and fence is None and not FENCE.match(line):
+            heading = TURN.match(markdown, offset, offset + len(line.rstrip("\n")))
+            if heading:
+                starts.append(heading)
+        offset += len(line)
+    return starts
 
 
 def _nest(text: str) -> str:
@@ -70,7 +107,11 @@ def _nest(text: str) -> str:
 def _clip(text: str, limit: int) -> str:
     if len(text) <= limit:
         return text
-    return text[: limit - 40].rstrip() + "\n\n[… cut by ctxport to fit the brief …]"
+    cut = text[: limit - 60].rstrip()
+    open_fence = _open_fence(cut)
+    if open_fence:  # Close a fence the cut left open, or the rest of the brief is code.
+        cut += "\n" + open_fence
+    return cut + "\n\n[… cut by ctxport to fit the brief …]"
 
 
 def select_turns(turns: list[Turn], budget: int) -> tuple[list[Turn], int]:

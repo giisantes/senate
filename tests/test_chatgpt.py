@@ -142,3 +142,14 @@ def test_hostile_ids_stay_inside_the_archive(layout):
     path = chatgpt_path(layout, hostile)
     assert path.resolve().is_relative_to(layout.chatgpt.resolve())
     assert ".." not in path.name
+
+
+def test_bad_nodes_numeric_ids_and_bad_encoding(make_gpt_export, tmp_path):
+    raw = gpt_conversation(conversation_id=12345)  # type: ignore[arg-type]
+    raw["mapping"]["junk"] = "not a node"
+    data = read_chatgpt_export(make_gpt_export([raw]))
+    assert [c.id for c in data.conversations] == ["12345"] and not data.skipped
+    bad = tmp_path / "conversations.json"
+    bad.write_bytes(b'[{"mapping": "\xff"}]')
+    with pytest.raises(ExportError):
+        read_chatgpt_export(bad)

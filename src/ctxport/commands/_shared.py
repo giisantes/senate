@@ -12,6 +12,7 @@ import typer
 from rich.console import Console
 
 from ctxport.agents import Agent
+from ctxport.handoff import SOURCES
 from ctxport.index import Index, Source
 from ctxport.paths import Layout, default_layout
 
@@ -33,7 +34,7 @@ class SourceChoice(StrEnum):
         return None if self is SourceChoice.all else self.value  # type: ignore[return-value]
 
 
-SOURCE_LABELS: dict[str, str] = {"app": "claude.ai", "code": "Claude Code", "chatgpt": "ChatGPT"}
+SOURCE_LABELS = SOURCES
 
 AgentOption = Annotated[
     Agent,

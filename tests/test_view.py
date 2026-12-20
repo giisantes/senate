@@ -1,6 +1,6 @@
 from rich.console import Console
 
-from ctxport.view import render, split_frontmatter, strip_controls
+from senate.view import render, split_frontmatter, strip_controls
 
 SAMPLE = """---
 title: "A chat"

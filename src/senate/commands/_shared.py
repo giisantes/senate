@@ -11,10 +11,10 @@ from typing import Annotated
 import typer
 from rich.console import Console
 
-from ctxport.agents import Agent, Refresh
-from ctxport.handoff import SOURCES
-from ctxport.index import Index, Source
-from ctxport.paths import Layout, default_layout
+from senate.agents import Agent, Refresh
+from senate.handoff import SOURCES
+from senate.index import Index, Source
+from senate.paths import Layout, default_layout
 
 # soft_wrap: never break lines ourselves, so paths stay whole when output is piped
 # to another program (coding agents read it that way).
@@ -87,5 +87,5 @@ def report_refresh(result: Refresh) -> None:
     for path in result.refused:
         err.print(
             f"[yellow]Warning:[/] git now tracks {path}, so its copy was not updated. "
-            "Run `ctxport unlink` (or `memory unlink`) for it, or link again with --force."
+            "Run `senate unlink` (or `memory unlink`) for it, or link again with --force."
         )

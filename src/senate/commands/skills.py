@@ -7,9 +7,9 @@ from typing import Annotated
 
 import typer
 
-from ctxport import skill
-from ctxport.commands._shared import out
-from ctxport.paths import claude_config_dir
+from senate import skill
+from senate.commands._shared import out
+from senate.paths import claude_config_dir
 
 skill_app = typer.Typer(
     help="A Claude Code skill so Claude can search your history itself.",
@@ -29,7 +29,7 @@ def skill_install(
         Path | None,
         typer.Option(help="Install into this project folder instead of for all projects."),
     ] = None,
-    force: Annotated[bool, typer.Option(help="Replace a SKILL.md ctxport did not write.")] = False,
+    force: Annotated[bool, typer.Option(help="Replace a SKILL.md senate did not write.")] = False,
 ) -> None:
     """Install the skill: Claude Code then searches your archive when you mention past chats."""
     result = skill.install(_skills_root(project), force=force)
@@ -37,7 +37,7 @@ def skill_install(
     out.print(f"{verb} {result.path}")
     if result.changed:
         out.print(
-            "[dim]Start a new Claude Code session to pick it up, or type /ctxport to use it.[/]"
+            "[dim]Start a new Claude Code session to pick it up, or type /senate to use it.[/]"
         )
 
 

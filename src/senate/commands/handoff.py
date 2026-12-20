@@ -1,4 +1,4 @@
-"""`ctxport handoff`: carry a conversation over to another model."""
+"""`senate handoff`: carry a conversation over to another model."""
 
 from __future__ import annotations
 
@@ -8,12 +8,12 @@ from typing import Annotated
 
 import typer
 
-from ctxport import memory
-from ctxport.claude_code import index_sessions
-from ctxport.commands._shared import err, open_archive, out
-from ctxport.handoff import DEFAULT_BUDGET, parse, render_brief
-from ctxport.paths import claude_config_dir
-from ctxport.store import atomic_write
+from senate import memory
+from senate.claude_code import index_sessions
+from senate.commands._shared import err, open_archive, out
+from senate.handoff import DEFAULT_BUDGET, parse, render_brief
+from senate.paths import claude_config_dir
+from senate.store import atomic_write
 
 
 def handoff(
@@ -38,8 +38,8 @@ def handoff(
 
     Pipe it into any CLI agent, or paste it into a chat:
 
-        ctxport handoff 1a2b | codex exec -
-        ctxport handoff 1a2b -o brief.md
+        senate handoff 1a2b | codex exec -
+        senate handoff 1a2b -o brief.md
     """
     layout, index = open_archive()
     # Cheap (it only stats transcripts), and lets you hand off the session you're in.

@@ -2,8 +2,8 @@ import os
 
 import pytest
 
-from ctxport import memory
-from ctxport.memory import MemoryImportError
+from senate import memory
+from senate.memory import MemoryImportError
 
 
 def test_pasted_memory_and_preferences_build_context(layout):

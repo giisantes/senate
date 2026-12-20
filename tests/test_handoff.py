@@ -1,4 +1,4 @@
-from ctxport.handoff import TURN_CAP, Turn, parse, render_brief, select_turns
+from senate.handoff import TURN_CAP, Turn, parse, render_brief, select_turns
 
 ARCHIVED = """---
 id: "abc"
@@ -22,7 +22,7 @@ And prefix queries?
 """
 
 
-def test_parse_reads_ctxport_markdown():
+def test_parse_reads_senate_markdown():
     transcript = parse(ARCHIVED)
     assert transcript.meta["title"] == "Planning the index"
     assert [t.who for t in transcript.turns] == ["You", "Claude", "You"]
@@ -40,7 +40,7 @@ def test_select_keeps_first_and_latest():
 
 def test_long_turns_are_clipped():
     chosen, _ = select_turns([Turn("You", "t", "x" * (TURN_CAP * 2))], budget=100)
-    assert len(chosen[0].text) <= TURN_CAP and "cut by ctxport" in chosen[0].text
+    assert len(chosen[0].text) <= TURN_CAP and "cut by senate" in chosen[0].text
 
 
 def test_brief_frames_transcript_as_data():
@@ -82,7 +82,7 @@ def test_headings_inside_code_fences_are_not_turns():
 def test_clipping_closes_an_open_fence():
     chosen, _ = select_turns([Turn("You", "t", "```python\n" + "x = 1\n" * 2000)], budget=100)
     text = chosen[0].text
-    assert text.count("```") == 2 and "cut by ctxport" in text.split("```")[-1]
+    assert text.count("```") == 2 and "cut by senate" in text.split("```")[-1]
 
 
 def test_an_unclosed_fence_does_not_hide_later_turns():

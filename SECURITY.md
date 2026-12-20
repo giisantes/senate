@@ -10,11 +10,11 @@ Only the latest release receives fixes.
 
 ## Scope
 
-ctxport handles private conversation history. The design and the risks it guards against are in [docs/threat-model.md](docs/threat-model.md). In short, version 0.1:
+Senate handles private conversation history. The design and the risks it guards against are in [docs/threat-model.md](docs/threat-model.md). In short, version 0.1:
 
 - makes no network requests and stores no credentials;
 - reads export archives in memory, without extracting them;
-- writes only inside its own data folder, plus the `CLAUDE.md` file you name with `ctxport link`;
+- writes only inside its own data folder, plus the `CLAUDE.md` file you name with `senate link`;
 - never writes inside Claude Code's `projects` folder.
 
 Never attach real exports, chats, HAR files or cookies to an issue.

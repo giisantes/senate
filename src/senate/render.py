@@ -7,7 +7,7 @@ import re
 from datetime import UTC, datetime
 from typing import Any
 
-from ctxport.models import Block, Conversation, Message
+from senate.models import Block, Conversation, Message
 
 ARTIFACT_LANGUAGE = {
     "text/html": "html",

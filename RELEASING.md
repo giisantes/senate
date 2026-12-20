@@ -5,12 +5,12 @@ Releases are published to PyPI by GitHub Actions using [trusted publishing](http
 ## One-time setup
 
 1. Sign in to [pypi.org](https://pypi.org) and open **Your account > Publishing > Add a new pending publisher**.
-2. Fill in: project name `claude-app-to-terminal`, owner `giisantes`, repository `claude-app-to-terminal`, workflow `release.yml`, environment `pypi`.
+2. Fill in: project name `senate`, owner `giisantes`, repository `senate`, workflow `release.yml`, environment `pypi`.
 3. In the GitHub repository, open **Settings > Environments**, create `pypi`, and add yourself as a required reviewer, so every release waits for your approval.
 
 ## Each release
 
-1. Update `version` in `pyproject.toml` and `__version__` in `src/ctxport/__init__.py`.
+1. Update `version` in `pyproject.toml` and `__version__` in `src/senate/__init__.py`.
 2. Change the version's heading in `CHANGELOG.md` from `Unreleased` to today's date.
 3. Commit, tag and push:
 

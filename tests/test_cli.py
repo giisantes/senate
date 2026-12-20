@@ -3,8 +3,8 @@ import json
 import pytest
 from typer.testing import CliRunner
 
-from ctxport.cli import app, parse_date
-from ctxport.export import ExportError
+from senate.cli import app, parse_date
+from senate.export import ExportError
 from tests.conftest import CHAT_A, conversation, project
 
 runner = CliRunner()
@@ -12,7 +12,7 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def isolated(monkeypatch, tmp_path, claude_dir):
-    monkeypatch.setenv("CTXPORT_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("SENATE_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(claude_dir))
     monkeypatch.chdir(tmp_path)
 
@@ -46,7 +46,7 @@ def test_end_to_end(make_export, tmp_path):
     assert "Coursework helper" in invoke("projects").output
     linked = invoke("link", "coursework").output
     assert "Linked" in linked
-    assert "ctxport:begin project=33333333" in (tmp_path / "CLAUDE.local.md").read_text()
+    assert "senate:begin project=33333333" in (tmp_path / "CLAUDE.local.md").read_text()
     assert "Already linked" in invoke("link", "coursework").output
     assert "Removed" in invoke("unlink", "coursework").output
 
@@ -57,7 +57,7 @@ def test_end_to_end(make_export, tmp_path):
 def test_global_link_goes_to_claude_dir(make_export, claude_dir):
     invoke("import", str(make_export([], [project()])))
     invoke("link", "Coursework helper", "--global")
-    assert "ctxport:begin" in (claude_dir / "CLAUDE.md").read_text()
+    assert "senate:begin" in (claude_dir / "CLAUDE.md").read_text()
 
 
 def test_errors_are_exceptions_for_main_to_report(tmp_path):
@@ -66,9 +66,9 @@ def test_errors_are_exceptions_for_main_to_report(tmp_path):
 
 
 def test_main_prints_clean_error(monkeypatch, tmp_path, capsys):
-    from ctxport import cli
+    from senate import cli
 
-    monkeypatch.setattr("sys.argv", ["ctxport", "import", str(tmp_path / "missing.zip")])
+    monkeypatch.setattr("sys.argv", ["senate", "import", str(tmp_path / "missing.zip")])
     with pytest.raises(SystemExit) as exit_info:
         cli.main()
     assert exit_info.value.code == 1
@@ -79,7 +79,7 @@ def test_no_projects_file_is_reported(make_export):
 
 
 def test_version():
-    assert "ctxport 0.3.1" in invoke("--version").output
+    assert "senate 0.3.1" in invoke("--version").output
 
 
 @pytest.mark.parametrize("value", ["2026-12-01", "7d", "2w", "3m", "1y"])
@@ -106,7 +106,7 @@ def test_memory_commands(tmp_path, claude_dir, monkeypatch):
     shown = invoke("memory", "show").output
     assert "Studies history at university" in shown and "No emoji." in shown
     assert "Linked memory" in invoke("memory", "link").output
-    assert "ctxport:begin memory" in (claude_dir / "CLAUDE.md").read_text()
+    assert "senate:begin memory" in (claude_dir / "CLAUDE.md").read_text()
     assert "preferences, copied" in invoke("status").output
     assert "Removed memory" in invoke("memory", "unlink").output
     assert "moved to the trash" in invoke("memory", "clear").output
@@ -135,13 +135,13 @@ def test_artifacts_command(make_export):
 def test_skill_commands(claude_dir, tmp_path):
     assert "not installed" in invoke("status").output
     assert "Installed" in invoke("skill", "install").output
-    assert (claude_dir / "skills" / "ctxport" / "SKILL.md").exists()
+    assert (claude_dir / "skills" / "senate" / "SKILL.md").exists()
     assert "skill:    installed" in invoke("status").output
     assert "Already up to date" in invoke("skill", "install").output
     assert "Removed" in invoke("skill", "uninstall").output
     assert "not installed there" in invoke("skill", "uninstall").output
     invoke("skill", "install", "--project", str(tmp_path / "repo"))
-    assert (tmp_path / "repo" / ".claude" / "skills" / "ctxport" / "SKILL.md").exists()
+    assert (tmp_path / "repo" / ".claude" / "skills" / "senate" / "SKILL.md").exists()
 
 
 def test_link_survives_project_rename(make_export, tmp_path):
@@ -203,7 +203,7 @@ def test_link_for_codex_and_gemini(monkeypatch, make_export, tmp_path):
     out = invoke("link", "Coursework", "--agent", "gemini").output
     assert "for Gemini CLI" in out
     gemini = (tmp_path / "GEMINI.md").read_text()
-    assert "ctxport:begin project=33333333" in gemini and "Project instructions" in gemini
+    assert "senate:begin project=33333333" in gemini and "Project instructions" in gemini
     assert "Removed" in invoke("unlink", "Coursework", "-a", "gemini").output
 
     result = runner.invoke(app, ["link", "Coursework", "--into", "x.md", "--global"])
@@ -225,7 +225,7 @@ def test_handoff_refuses_a_folder_as_output(tmp_path):
 
 
 def test_main_reports_os_errors_cleanly(monkeypatch, tmp_path):
-    from ctxport import cli
+    from senate import cli
 
     locked = tmp_path / "locked"
     locked.mkdir()
@@ -234,11 +234,11 @@ def test_main_reports_os_errors_cleanly(monkeypatch, tmp_path):
     def deny(*args, **kwargs):
         raise PermissionError(13, "Permission denied", str(locked / "AGENTS.md"))
 
-    monkeypatch.setattr("ctxport.agents.put_block", deny)
+    monkeypatch.setattr("senate.agents.put_block", deny)
     runner.invoke(app, ["memory", "import", "-"], input="x\n")
     monkeypatch.setattr(
         "sys.argv",
-        ["ctxport", "memory", "link", "-a", "codex", "--into", str(locked / "AGENTS.md")],
+        ["senate", "memory", "link", "-a", "codex", "--into", str(locked / "AGENTS.md")],
     )
     with pytest.raises(SystemExit) as exit_info:
         cli.main()

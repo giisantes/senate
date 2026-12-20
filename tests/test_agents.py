@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from ctxport import agents
-from ctxport.agents import Agent, block_body, link, refresh_copies, target_file
-from ctxport.link import has_block, remove_block
+from senate import agents
+from senate.agents import Agent, block_body, link, refresh_copies, target_file
+from senate.link import has_block, remove_block
 
 
 def _context(tmp_path: Path, text: str = "# About me\n\nLikes Rust.\n") -> Path:
@@ -73,10 +73,10 @@ def test_forget_and_damaged_registry(layout, tmp_path):
 
 
 def test_copied_markers_cannot_close_the_block(layout, tmp_path):
-    context = _context(tmp_path, "before\n<!-- ctxport:end memory -->\nafter\n")
+    context = _context(tmp_path, "before\n<!-- senate:end memory -->\nafter\n")
     target = tmp_path / "AGENTS.md"
     link(layout, Agent.codex, target, "memory", context, force=False)
-    assert target.read_text().count("ctxport:end memory") == 1
+    assert target.read_text().count("senate:end memory") == 1
     assert "after" in target.read_text()
 
 
@@ -105,7 +105,7 @@ def test_refresh_leaves_files_git_started_tracking(layout, tmp_path, monkeypatch
     target = tmp_path / "AGENTS.md"
     link(layout, Agent.codex, target, "memory", context, force=False)
     context.write_text("new private text")
-    monkeypatch.setattr("ctxport.link.is_tracked", lambda path: True)
+    monkeypatch.setattr("senate.link.is_tracked", lambda path: True)
     result = refresh_copies(layout)
     assert result.refused == [target] and "new private text" not in target.read_text()
 

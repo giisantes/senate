@@ -113,7 +113,7 @@ class Index:
             self.db.close()
             raise LookupFailed(
                 f"The search index {path} is damaged ({exc}). It is only a cache: delete it, "
-                "then run `ctxport import` and `ctxport index` again to rebuild it."
+                "then run `senate import` and `senate index` again to rebuild it."
             ) from exc
         except BaseException:
             self.db.close()
@@ -123,7 +123,7 @@ class Index:
         version = self.db.execute("PRAGMA user_version").fetchone()[0]
         if version > SCHEMA_VERSION:
             raise LookupFailed(
-                f"{self.path} was written by a newer ctxport. Upgrade, or delete it to rebuild."
+                f"{self.path} was written by a newer senate. Upgrade, or delete it to rebuild."
             )
         if version == 1:
             self._widen_sources()
@@ -227,7 +227,7 @@ class Index:
             (_like_prefix(prefix),),
         ).fetchall()
         if not rows:
-            raise LookupFailed(f"Nothing matches ID {prefix!r}. Try `ctxport search`.")
+            raise LookupFailed(f"Nothing matches ID {prefix!r}. Try `senate search`.")
         if len(rows) > 1:
             options = ", ".join(f"{row['ext_id'][:12]} ({row['title'][:30]})" for row in rows)
             raise LookupFailed(f"ID {prefix!r} is ambiguous: {options}")

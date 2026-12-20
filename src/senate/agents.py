@@ -1,4 +1,4 @@
-"""Which coding agents ctxport can link context into, and how each reads it.
+"""Which coding agents senate can link context into, and how each reads it.
 
 Each agent reads Markdown context files, but they differ in two ways:
 
@@ -7,8 +7,8 @@ Each agent reads Markdown context files, but they differ in two ways:
 - **How** a file can point at another. Claude Code expands `@path` imports from
   anywhere, so its block is one import line and always reads the latest content.
   Codex has no import syntax, and Gemini CLI only imports from directories it
-  allows (normally the workspace, which ctxport's archive is not in), so their
-  blocks hold a copy of the content. ctxport records each copy in `links.json` so
+  allows (normally the workspace, which senate's archive is not in), so their
+  blocks hold a copy of the content. senate records each copy in `links.json` so
   `refresh_copies` can rewrite it whenever the content changes.
 
 Adding an agent means adding one `AgentSpec` to `AGENTS`; nothing else changes.
@@ -24,7 +24,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
-from ctxport.link import (
+from senate.link import (
     LinkRefused,
     LinkResult,
     has_block,
@@ -32,8 +32,8 @@ from ctxport.link import (
     put_block,
     remove_block,
 )
-from ctxport.paths import Layout, claude_config_dir
-from ctxport.store import atomic_write
+from senate.paths import Layout, claude_config_dir
+from senate.store import atomic_write
 
 # Codex stops reading instruction files after this many bytes by default
 # (`project_doc_max_bytes`), so larger copies are silently cut short.
@@ -90,7 +90,7 @@ AGENTS: dict[Agent, AgentSpec] = {
 def target_file(agent: Agent, into: Path | None, global_: bool) -> Path:
     """The file to edit: `--into` as given, the agent's global file, or its project file.
 
-    Always absolute: copies are refreshed later from whatever folder ctxport runs in.
+    Always absolute: copies are refreshed later from whatever folder senate runs in.
     """
     if into is not None:
         return into.expanduser().resolve()
@@ -123,7 +123,7 @@ def link(
 
 
 def _unread_warnings(agent: Agent, target: Path) -> list[str]:
-    """Settings that would make the agent skip the file ctxport just wrote.
+    """Settings that would make the agent skip the file senate just wrote.
 
     Codex reads AGENTS.override.md instead of AGENTS.md in the same folder when
     the override has any text. (Gemini CLI always reads GEMINI.md, even when

@@ -16,7 +16,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from ctxport.models import Conversation, Project
+from senate.models import Conversation, Project
 
 CONVERSATIONS = "conversations.json"
 PROJECTS = "projects.json"

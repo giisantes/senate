@@ -5,7 +5,7 @@ and a bad record is skipped and reported rather than failing the import.
 
 A ChatGPT conversation is a tree, not a list: `mapping` holds every message
 node (edits and regenerations make branches) and `current_node` points at the
-leaf the user last saw. ctxport keeps that branch only.
+leaf the user last saw. senate keeps that branch only.
 
 Recent exports split conversations across `conversations-000.json`,
 `conversations-001.json` and so on; older ones have one `conversations.json`.
@@ -25,12 +25,12 @@ from typing import Any
 
 from pydantic import Field, ValidationError, field_validator
 
-from ctxport.export import MAX_MEMBER_BYTES, ExportError
-from ctxport.index import Document, Index
-from ctxport.models import EPOCH, _Lenient, one_line
-from ctxport.paths import Layout
-from ctxport.render import details, fence, frontmatter, utc_stamp
-from ctxport.store import atomic_write, index_text, move_to_trash, sha256, slugify
+from senate.export import MAX_MEMBER_BYTES, ExportError
+from senate.index import Document, Index
+from senate.models import EPOCH, _Lenient, one_line
+from senate.paths import Layout
+from senate.render import details, fence, frontmatter, utc_stamp
+from senate.store import atomic_write, index_text, move_to_trash, sha256, slugify
 
 CONVERSATION_FILE = re.compile(r"^conversations(-\d+)?\.json$")
 # Peek this much of a conversations file to tell the two exports apart.

@@ -1,7 +1,7 @@
 """Index Claude Code's local session transcripts, read-only.
 
 Transcripts live in `~/.claude/projects/<folder>/<session-id>.jsonl`, one JSON
-object per line. ctxport never writes there. It keeps a Markdown copy of the
+object per line. senate never writes there. It keeps a Markdown copy of the
 conversation text (no tool output) under its own data folder, so sessions stay
 searchable after Claude Code's transcript cleanup removes the originals.
 """
@@ -16,11 +16,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from ctxport.index import Document, Index
-from ctxport.models import EPOCH, one_line, parse_time
-from ctxport.paths import Layout
-from ctxport.render import frontmatter, utc_stamp
-from ctxport.store import atomic_write, slugify
+from senate.index import Document, Index
+from senate.models import EPOCH, one_line, parse_time
+from senate.paths import Layout
+from senate.render import frontmatter, utc_stamp
+from senate.store import atomic_write, slugify
 
 NOISE = re.compile(
     r"<(system-reminder|command-name|command-message|command-args|local-command-stdout"

@@ -1,4 +1,4 @@
-"""Command line interface: builds the `ctxport` app from the command modules."""
+"""Command line interface: builds the `senate` app from the command modules."""
 
 from __future__ import annotations
 
@@ -6,14 +6,14 @@ from typing import Annotated
 
 import typer
 
-from ctxport import __version__, memory, skill
-from ctxport.commands import archive, context
-from ctxport.commands._shared import close_all, err, out, parse_date
-from ctxport.commands.handoff import handoff
-from ctxport.commands.skills import skill_app
-from ctxport.export import ExportError
-from ctxport.index import LookupFailed
-from ctxport.link import LinkRefused
+from senate import __version__, memory, skill
+from senate.commands import archive, context
+from senate.commands._shared import close_all, err, out, parse_date
+from senate.commands.handoff import handoff
+from senate.commands.skills import skill_app
+from senate.export import ExportError
+from senate.index import LookupFailed
+from senate.link import LinkRefused
 
 __all__ = ["app", "main", "parse_date"]
 
@@ -43,7 +43,7 @@ app.add_typer(skill_app, name="skill")
 
 def _version(value: bool) -> None:
     if value:
-        out.print(f"ctxport {__version__}")
+        out.print(f"senate {__version__}")
         raise typer.Exit
 
 

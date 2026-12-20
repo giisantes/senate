@@ -12,7 +12,7 @@ from rich.rule import Rule
 from rich.table import Table
 from rich.text import Text
 
-from ctxport.transcript import open_fence, parse
+from senate.transcript import open_fence, parse
 
 # C0 controls (except tab and newline), DEL and C1 controls: an escape sequence
 # hidden in chat text must not reach the terminal and rewrite what it shows.

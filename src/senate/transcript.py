@@ -1,4 +1,4 @@
-"""Read back the Markdown that ctxport writes for any chat or session.
+"""Read back the Markdown that senate writes for any chat or session.
 
 Every source is rendered the same way: YAML frontmatter, a `# title`, then one
 `## Speaker · YYYY-MM-DD HH:MM UTC` heading per turn. `view` and `handoff` both
@@ -32,7 +32,7 @@ class Transcript:
 
 
 def parse(markdown: str) -> Transcript:
-    """Read back a Markdown file that ctxport wrote (any source)."""
+    """Read back a Markdown file that senate wrote (any source)."""
     meta: dict[str, object] = {}
     head = FRONTMATTER.match(markdown)
     if head:

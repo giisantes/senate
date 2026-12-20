@@ -1,8 +1,8 @@
-"""Add or remove ctxport's managed blocks in an agent's context file.
+"""Add or remove senate's managed blocks in an agent's context file.
 
 A block is two marker comments around a body: one `@import` line for agents
 that support imports, or a copy of the content for agents that don't (see
-`ctxport.agents`). Everything outside the markers is left exactly as it was.
+`senate.agents`). Everything outside the markers is left exactly as it was.
 """
 
 from __future__ import annotations
@@ -13,11 +13,14 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-BEGIN = "<!-- ctxport:begin {key} (managed by ctxport; edits inside are overwritten) -->"
-END = "<!-- ctxport:end {key} -->"
+BEGIN = "<!-- senate:begin {key} (managed by senate; edits inside are overwritten) -->"
+END = "<!-- senate:end {key} -->"
 
 
-MARKER_TEXT = re.compile(r"<!--\s*ctxport:(?:begin|end)\b.*?-->\n?", re.S)
+# Blocks written before the rename say "ctxport" instead of "senate". They are
+# still found, replaced (as senate blocks) and removed like new ones.
+NAMES = "(?:senate|ctxport)"
+MARKER_TEXT = re.compile(rf"<!--\s*{NAMES}:(?:begin|end)\b.*?-->\n?", re.S)
 
 
 class LinkRefused(Exception):
@@ -42,8 +45,8 @@ def import_line(path: Path) -> str:
 
 
 def _block_pattern(key: str) -> re.Pattern[str]:
-    begin = re.escape(BEGIN.format(key=key))
-    end = re.escape(END.format(key=key))
+    begin = re.escape(BEGIN.format(key=key)).replace("senate", NAMES)
+    end = re.escape(END.format(key=key)).replace("senate", NAMES)
     return re.compile(rf"{begin}\n.*?{end}\n?", re.S)
 
 
@@ -79,7 +82,7 @@ def add_block(target: Path, key: str, context_file: Path, *, force: bool = False
 
 
 def strip_markers(text: str) -> str:
-    """Remove ctxport marker lines, so copied content cannot end its own block early."""
+    """Remove senate marker lines, so copied content cannot end its own block early."""
     # Anywhere, not just at a line start: the block pattern matches the end
     # marker mid-line too, so an indented or inline copy would still close it.
     return MARKER_TEXT.sub("", text)
@@ -137,4 +140,4 @@ def remove_block(target: Path, key: str) -> bool:
 def linked_keys(target: Path) -> list[str]:
     if not target.exists():
         return []
-    return re.findall(r"<!-- ctxport:begin (\S+) ", target.read_text(encoding="utf-8"))
+    return re.findall(rf"<!-- {NAMES}:begin (\S+) ", target.read_text(encoding="utf-8"))

@@ -18,7 +18,7 @@ jobs:
       - run: uv sync --locked
       - name: Check the tag matches the package version
         run: |
-          version=$(uv run --frozen python -c "import ctxport; print(ctxport.__version__)")
+          version=$(uv run --frozen python -c "import senate; print(senate.__version__)")
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "Tag $GITHUB_REF_NAME does not match version $version" >&2
             exit 1
@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/claude-app-to-terminal
+      url: https://pypi.org/p/senate
     permissions:
       id-token: write  # PyPI trusted publishing: no API token is stored anywhere
     steps:
@@ -62,4 +62,4 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" dist/* --title "claude-app-to-terminal $version" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" dist/* --title "senate $version" --notes-file notes.md

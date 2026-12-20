@@ -1,10 +1,10 @@
 from pathlib import Path
 
-from ctxport.artifacts import extension_for, extract_artifacts
-from ctxport.export import read_export
-from ctxport.models import Message
-from ctxport.store import artifact_names, artifacts_dir, import_export
-from ctxport.view import split_frontmatter
+from senate.artifacts import extension_for, extract_artifacts
+from senate.export import read_export
+from senate.models import Message
+from senate.store import artifact_names, artifacts_dir, import_export
+from senate.view import split_frontmatter
 from tests.conftest import CHAT_A, conversation, message
 
 

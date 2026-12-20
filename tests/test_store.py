@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from ctxport.export import read_export
-from ctxport.store import import_export, neutralize_imports, safe_filename, slugify
+from senate.export import read_export
+from senate.store import import_export, neutralize_imports, safe_filename, slugify
 from tests.conftest import CHAT_A, CHAT_B, PROJECT, conversation, project
 
 
@@ -136,7 +136,7 @@ def test_atomic_write_leaves_no_temp_files(layout, index, make_export):
 
 
 def test_project_link_target_survives_rename(layout, index, make_export):
-    from ctxport.store import stable_context
+    from senate.store import stable_context
 
     run(layout, index, make_export([], [project()]))
     stable = stable_context(layout, PROJECT)
@@ -148,7 +148,7 @@ def test_project_link_target_survives_rename(layout, index, make_export):
 
 
 def test_index_text_drops_scaffolding():
-    from ctxport.store import index_text
+    from senate.store import index_text
 
     text = index_text(
         "<details>\n<summary>Thinking</summary>\n\nhmm\n\n</details>\n```python\nx = 1\n```"
@@ -157,8 +157,8 @@ def test_index_text_drops_scaffolding():
 
 
 def test_prune_keeps_claude_chats_that_failed_to_parse(layout, index, make_export):
-    from ctxport.export import read_export
-    from ctxport.store import import_export
+    from senate.export import read_export
+    from senate.store import import_export
     from tests.conftest import CHAT_A, conversation
 
     import_export(layout, index, read_export(make_export([conversation()])))

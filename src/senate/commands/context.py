@@ -9,9 +9,9 @@ from typing import Annotated
 import typer
 from rich.markdown import Markdown
 
-from ctxport import agents, memory
-from ctxport.agents import AGENTS, Agent
-from ctxport.commands._shared import (
+from senate import agents, memory
+from senate.agents import AGENTS, Agent
+from senate.commands._shared import (
     AgentOption,
     ForceOption,
     GlobalOption,
@@ -21,11 +21,11 @@ from ctxport.commands._shared import (
     out,
     report_refresh,
 )
-from ctxport.index import Index, LookupFailed, ProjectRow
-from ctxport.link import LinkResult, linked_keys, remove_block
-from ctxport.paths import default_layout
-from ctxport.store import stable_context
-from ctxport.view import strip_controls
+from senate.index import Index, LookupFailed, ProjectRow
+from senate.link import LinkResult, linked_keys, remove_block
+from senate.paths import default_layout
+from senate.store import stable_context
+from senate.view import strip_controls
 
 MEMORY_KEY = "memory"
 
@@ -38,7 +38,7 @@ def find_project(index: Index, query: str) -> ProjectRow:
         p for p in projects if needle in p.name.lower() or p.uuid.lower().startswith(needle)
     ]
     if not matches:
-        raise LookupFailed(f"No project matches {query!r}. See `ctxport projects`.")
+        raise LookupFailed(f"No project matches {query!r}. See `senate projects`.")
     if len(matches) > 1:
         names = ", ".join(p.name for p in matches[:6])
         raise LookupFailed(f"{query!r} matches several projects: {names}")
@@ -65,8 +65,8 @@ def _report(result: LinkResult, agent: Agent, what: str) -> None:
     if result.changed and spec.approval_note:
         out.print(f"[dim]{spec.approval_note}[/]")
     if result.changed and spec.style == "copy":
-        out.print(f"[dim]{spec.label} gets a copy, not an import. ctxport updates it[/]")
-        out.print("[dim]whenever you run `ctxport import` or `ctxport memory import`.[/]")
+        out.print(f"[dim]{spec.label} gets a copy, not an import. senate updates it[/]")
+        out.print("[dim]whenever you run `senate import` or `senate memory import`.[/]")
 
 
 def _unlink(target: Path, key: str) -> bool:
@@ -148,7 +148,7 @@ def memory_import(
             "session it is linked to, which uses up context."
         )
     report_refresh(agents.refresh_copies(layout))
-    out.print(f"[dim]{context}. Run `ctxport memory link` to give it to a coding agent.[/]")
+    out.print(f"[dim]{context}. Run `senate memory link` to give it to a coding agent.[/]")
 
 
 @memory_app.command("show")
@@ -156,7 +156,7 @@ def memory_show() -> None:
     """Print what the agent would see."""
     current = memory.state(default_layout())
     if current.context is None:
-        out.print("No memory yet. Copy it from claude.ai and run `ctxport memory import -`.")
+        out.print("No memory yet. Copy it from claude.ai and run `senate memory import -`.")
         return
     text = current.context.read_text(encoding="utf-8")
     if sys.stdout.isatty():
@@ -177,7 +177,7 @@ def memory_link(
     layout = default_layout()
     current = memory.state(layout)
     if current.context is None:
-        raise LookupFailed("No memory yet: run `ctxport memory import` first.")
+        raise LookupFailed("No memory yet: run `senate memory import` first.")
     target = _target(agent, into, global_=into is None)
     result = agents.link(layout, agent, target, MEMORY_KEY, current.context, force=force)
     _report(result, agent, "memory")
@@ -203,6 +203,6 @@ def memory_clear() -> None:
         for path in agents.drop_copies(layout, MEMORY_KEY):
             out.print(f"Removed the copy from {path}")
         if MEMORY_KEY in linked_keys(AGENTS[Agent.claude].global_file()):
-            out.print("[dim]Claude Code's import line stays until `ctxport memory unlink`.[/]")
+            out.print("[dim]Claude Code's import line stays until `senate memory unlink`.[/]")
     else:
         out.print("No memory stored.")

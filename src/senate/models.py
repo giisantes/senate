@@ -35,7 +35,7 @@ Timestamp = Annotated[datetime, BeforeValidator(parse_time)]
 
 def one_line(text: str) -> str:
     """Titles go into Markdown headings: a newline in one could forge a new
-    heading (and a fake turn in `ctxport handoff`), so collapse all whitespace."""
+    heading (and a fake turn in `senate handoff`), so collapse all whitespace."""
     return " ".join(text.split())
 
 

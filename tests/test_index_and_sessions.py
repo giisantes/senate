@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from ctxport.claude_code import index_sessions, parse_session
-from ctxport.export import read_export
-from ctxport.index import MARK_ON, Index, LookupFailed, safe_match
-from ctxport.store import import_export
+from senate.claude_code import index_sessions, parse_session
+from senate.export import read_export
+from senate.index import MARK_ON, Index, LookupFailed, safe_match
+from senate.store import import_export
 from tests.conftest import CHAT_A, CHAT_B, conversation, message
 
 
@@ -49,7 +49,7 @@ def test_search_filters(filled: Index):
     assert [
         h.document.ext_id for h in filled.search("ranking", until=datetime(2026, 7, 1, tzinfo=UTC))
     ] == [CHAT_B]
-    assert filled.search("keyring", project="ctxport")
+    assert filled.search("keyring", project="senate")
     assert filled.search("keyring", project="100%_") == []
 
 
@@ -85,7 +85,7 @@ def test_session_parsing_drops_noise(claude_dir):
     texts = [turn.text for turn in session.turns]
     assert texts == ["Add a keyring backend please", "Using the keyring package."]
     assert session.title == "Keyring backend for tokens"
-    assert session.cwd == "/home/me/code/ctxport"
+    assert session.cwd == "/home/me/code/senate"
 
 
 def test_session_title_falls_back_to_first_prompt(tmp_path):
@@ -122,14 +122,14 @@ def test_newer_schema_is_refused(layout):
     db.execute("PRAGMA user_version = 99")
     db.commit()
     db.close()
-    with pytest.raises(LookupFailed, match="newer ctxport"):
+    with pytest.raises(LookupFailed, match="newer senate"):
         Index(layout.root / "future.sqlite")
 
 
 def test_v1_index_is_migrated_in_place(tmp_path):
     import sqlite3
 
-    from ctxport.index import SCHEMA_VERSION, Document, Index
+    from senate.index import SCHEMA_VERSION, Document, Index
 
     path = tmp_path / "old.sqlite"
     db = sqlite3.connect(path)
@@ -166,7 +166,7 @@ def test_v1_index_is_migrated_in_place(tmp_path):
 def test_a_damaged_index_gives_a_rebuild_hint(tmp_path):
     import pytest
 
-    from ctxport.index import Index, LookupFailed
+    from senate.index import Index, LookupFailed
 
     path = tmp_path / "index.sqlite"
     path.write_bytes(b"this is not a database" * 100)

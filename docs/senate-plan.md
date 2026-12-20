@@ -6,7 +6,7 @@ Status: plan only, 20 December 2026. Nothing here is built yet.
 
 One context, every model. Senate keeps your history from the chat apps (claude.ai and ChatGPT) and from your coding agents in one local archive, gives that context to Claude Code, Codex and Gemini CLI, and, when you ask, gets those agents to work together: arguing a question out, or splitting a task and working on it at the same time.
 
-Senate is today's ctxport, renamed and extended. Everything ctxport does now stays, under the new name.
+Senate is ctxport renamed and extended. Everything ctxport did stays, under the new name.
 
 ## The three parts
 
@@ -43,7 +43,7 @@ Gemini CLI also speaks the Agent Client Protocol (`--acp`), which allows a live 
 
 ## How you use it
 
-You never pick a mode. You talk to the agent you're in, and the Senate skill (installed into each agent, like ctxport's skill today) recognises a request to involve other models and runs it.
+You never pick a mode. You talk to the agent you're in, and the Senate skill (installed into each agent, like Senate's search skill today) recognises a request to involve other models and runs it.
 
 | You say | What happens |
 | --- | --- |
@@ -79,7 +79,7 @@ This is the riskiest part of the project, and it is your research area, so it ge
 
 | Phase | Scope |
 | --- | --- |
-| 0. Rename | ctxport becomes Senate: the repo, the package and the command. Data in the old folder moves on first run; the old `ctxport` command stays for one release as an alias that prints a notice |
+| 0. Rename (done) | ctxport became Senate: the repo, the package and the command. There is no `ctxport` alias, but everything set up under the old name keeps working: the data folder moves on first run and a link is left at the old path, old blocks in agent files are found and upgraded, the old skill is replaced, and `CTXPORT_HOME` is still read |
 | 1. Discussing | Agent adapters, the skill that recognises requests, discussions, transcripts saved to the archive, the round and cost caps, tests that use fake agents (no real calls in CI) |
 | 2. Working at the same time | Worktrees, the split proposal, side-by-side results, no automatic merging |
 | 3. Terminal UI | Browse and search the archive, preview a chat, hand off with one key, type a request in plain words and watch the replies come in, review parallel results |
@@ -89,8 +89,6 @@ Each phase is released on its own. Phase 1 only needs phase 0's name to exist.
 
 ## Decisions for you
 
-- **Rename now or with phase 1.** Renaming first keeps the history clean but adds a release with nothing new in it.
-- **Whether the old name is kept as an alias** for one release, or dropped straight away.
 - **Who writes the final answer** in a discussion by default (the agent you're talking to is the natural choice): always one agent you set in config, or whoever is listed first.
 
 ## Risks

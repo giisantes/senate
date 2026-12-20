@@ -6,6 +6,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 These are new features that don't break anything, so the next release should be 0.4.0 rather than 0.3.1.
 
+### Changed (renamed)
+
+- **The project is now Senate.** The package, the repository and the command are all `senate`; the `ctxport` command is gone. Nothing you set up breaks: the data folder moves on first run and leaves a link at the old path (or stays put where links aren't possible), blocks written by ctxport in agent files are still found, upgraded and removed, `senate skill install` and `senate skill uninstall` also remove the old ctxport skill, and `CTXPORT_HOME` still works when `SENATE_HOME` isn't set.
+
 ### Added
 
 - `ctxport import` reads ChatGPT's data export as well as claude.ai's, and tells them apart itself. ChatGPT chats are saved as Markdown, keep the branch you last saw, and are searchable with `--source chatgpt`.

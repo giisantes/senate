@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import re
 
-from ctxport.store import neutralize_imports
-from ctxport.transcript import Transcript, Turn, open_fence, parse
+from senate.store import neutralize_imports
+from senate.transcript import Transcript, Turn, open_fence, parse
 
 __all__ = ["DEFAULT_BUDGET", "SOURCES", "TURN_CAP", "Turn", "parse", "render_brief", "select_turns"]
 
@@ -37,7 +37,7 @@ def _clip(text: str, limit: int) -> str:
     unclosed = open_fence(cut)
     if unclosed:  # Close a fence the cut left open, or the rest of the brief is code.
         cut += "\n" + unclosed
-    return cut + "\n\n[… cut by ctxport to fit the brief …]"
+    return cut + "\n\n[… cut by senate to fit the brief …]"
 
 
 def select_turns(turns: list[Turn], budget: int) -> tuple[list[Turn], int]:

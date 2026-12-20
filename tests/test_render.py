@@ -1,6 +1,6 @@
-from ctxport.models import Conversation, Message
-from ctxport.render import fence, render_conversation, render_message_body, select_branch
-from ctxport.view import split_frontmatter
+from senate.models import Conversation, Message
+from senate.render import fence, render_conversation, render_message_body, select_branch
+from senate.view import split_frontmatter
 from tests.conftest import conversation, message
 
 
@@ -100,8 +100,8 @@ def test_full_render_has_parseable_frontmatter():
 
 
 def test_tied_timestamps_keep_the_whole_branch():
-    from ctxport.models import Message
-    from ctxport.render import select_branch
+    from senate.models import Message
+    from senate.render import select_branch
     from tests.conftest import message
 
     at = "2026-12-10T10:00:00Z"

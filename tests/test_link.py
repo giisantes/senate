@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from ctxport.link import LinkRefused, add_block, import_line, linked_keys, remove_block
+from senate.link import LinkRefused, add_block, import_line, linked_keys, remove_block
 
 needs_git = pytest.mark.skipif(shutil.which("git") is None, reason="git not installed")
 
@@ -28,8 +28,8 @@ def test_add_is_idempotent_and_preserves_user_text(tmp_path):
     second = add_block(target, "project=a", context)
     text = target.read_text()
     assert first.changed and not second.changed
-    assert text.startswith("# My notes\n\nKeep this.\n\n<!-- ctxport:begin project=a ")
-    assert text.count("ctxport:begin") == 1
+    assert text.startswith("# My notes\n\nKeep this.\n\n<!-- senate:begin project=a ")
+    assert text.count("senate:begin") == 1
 
 
 def test_update_replaces_only_its_block(tmp_path):
@@ -76,7 +76,7 @@ def test_refuses_tracked_files_and_warns_on_unignored_local(tmp_path):
 
 @needs_git
 def test_repository_config_cannot_run_commands(tmp_path):
-    from ctxport.link import is_tracked
+    from senate.link import is_tracked
 
     _git(tmp_path, "init", "-q")
     (tmp_path / "a").write_text("x")
@@ -88,21 +88,21 @@ def test_repository_config_cannot_run_commands(tmp_path):
 
 
 def test_markers_inside_copied_text_are_removed_anywhere(tmp_path):
-    from ctxport.link import has_block, put_block
+    from senate.link import has_block, put_block
 
     target = tmp_path / "AGENTS.md"
-    body = "a\n  <!-- ctxport:end memory -->\ninline <!--ctxport:begin x--> b\nlast"
+    body = "a\n  <!-- senate:end memory -->\ninline <!--senate:begin x--> b\nlast"
     put_block(target, "memory", body)
     put_block(target, "memory", body)  # A second write must replace, not duplicate.
     text = target.read_text()
-    assert text.count("ctxport:end memory") == 1 and text.count("ctxport:begin") == 1
+    assert text.count("senate:end memory") == 1 and text.count("senate:begin") == 1
     assert "last" in text and has_block(target, "memory")
 
 
 def test_a_folder_is_refused(tmp_path):
     import pytest
 
-    from ctxport.link import LinkRefused, put_block
+    from senate.link import LinkRefused, put_block
 
     with pytest.raises(LinkRefused):
         put_block(tmp_path, "memory", "x")

@@ -10,8 +10,8 @@ from typing import Any
 
 import pytest
 
-from ctxport.index import Index
-from ctxport.paths import Layout
+from senate.index import Index
+from senate.paths import Layout
 
 CHAT_A = "11111111-aaaa-4aaa-8aaa-000000000001"
 CHAT_B = "22222222-bbbb-4bbb-8bbb-000000000002"
@@ -109,7 +109,7 @@ def transcript_line(kind: str, content: Any, at: str, **extra: Any) -> str:
     entry = {
         "type": kind,
         "timestamp": at,
-        "cwd": "/home/me/code/ctxport",
+        "cwd": "/home/me/code/senate",
         "sessionId": "s",
         "message": {"role": kind, "content": content},
         **extra,
@@ -120,7 +120,7 @@ def transcript_line(kind: str, content: Any, at: str, **extra: Any) -> str:
 @pytest.fixture
 def claude_dir(tmp_path: Path) -> Path:
     root = tmp_path / "dot-claude"
-    folder = root / "projects" / "-home-me-code-ctxport"
+    folder = root / "projects" / "-home-me-code-senate"
     folder.mkdir(parents=True)
     lines = [
         transcript_line("user", "Add a keyring backend please", "2026-12-15T09:00:00Z"),

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from ctxport.export import ExportError, read_export
+from senate.export import ExportError, read_export
 from tests.conftest import CHAT_A, conversation, project
 
 

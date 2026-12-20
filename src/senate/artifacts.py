@@ -12,8 +12,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ctxport.models import Message
-from ctxport.render import ATTRIBUTE, LEGACY_ARTIFACT
+from senate.models import Message
+from senate.render import ATTRIBUTE, LEGACY_ARTIFACT
 
 CODE_EXTENSIONS = {
     "python": "py",

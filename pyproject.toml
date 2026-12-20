@@ -1,5 +1,5 @@
 [project]
-name = "claude-app-to-terminal"
+name = "senate"
 version = "0.3.1"
 description = "Give your coding agents what your chat apps already know: claude.ai and ChatGPT history, memory and projects, searchable in the terminal and carried into Claude Code, Codex and Gemini CLI. Unofficial."
 readme = "README.md"
@@ -25,11 +25,11 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/giisantes/claude-app-to-terminal"
-Issues = "https://github.com/giisantes/claude-app-to-terminal/issues"
+Homepage = "https://github.com/giisantes/senate"
+Issues = "https://github.com/giisantes/senate/issues"
 
 [project.scripts]
-ctxport = "ctxport.cli:main"
+senate = "senate.cli:main"
 
 [dependency-groups]
 dev = [
@@ -45,7 +45,7 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/ctxport"]
+packages = ["src/senate"]
 
 [tool.ruff]
 line-length = 100
@@ -57,7 +57,7 @@ ignore = ["S101"]  # assert is fine in tests
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S", "PTH"]
-"src/ctxport/skill.py" = ["E501"]  # SKILL.md frontmatter values must stay on one line
+"src/senate/skill.py" = ["E501"]  # SKILL.md frontmatter values must stay on one line
 
 [tool.mypy]
 strict = true
@@ -66,4 +66,4 @@ files = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q --cov=ctxport --cov-report=term-missing"
+addopts = "-q --cov=senate --cov-report=term-missing"

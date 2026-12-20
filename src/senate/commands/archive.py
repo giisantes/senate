@@ -11,11 +11,11 @@ import typer
 from rich.markup import escape
 from rich.table import Table
 
-from ctxport import memory, skill
-from ctxport.agents import refresh_copies
-from ctxport.chatgpt import import_chatgpt, is_chatgpt_export, read_chatgpt_export
-from ctxport.claude_code import index_sessions
-from ctxport.commands._shared import (
+from senate import memory, skill
+from senate.agents import refresh_copies
+from senate.chatgpt import import_chatgpt, is_chatgpt_export, read_chatgpt_export
+from senate.claude_code import index_sessions
+from senate.commands._shared import (
     SOURCE_LABELS,
     SourceChoice,
     err,
@@ -24,11 +24,11 @@ from ctxport.commands._shared import (
     parse_date,
     report_refresh,
 )
-from ctxport.export import read_export
-from ctxport.index import MARK_OFF, MARK_ON, Index, LookupFailed
-from ctxport.paths import Layout, claude_config_dir
-from ctxport.store import artifacts_dir, import_export
-from ctxport.view import show, strip_controls
+from senate.export import read_export
+from senate.index import MARK_OFF, MARK_ON, Index, LookupFailed
+from senate.paths import Layout, claude_config_dir
+from senate.store import artifacts_dir, import_export
+from senate.view import show, strip_controls
 
 
 def import_cmd(
@@ -185,7 +185,7 @@ def search(
             f"[bold]{escape(strip_controls(doc.title))}[/]\n{snippet}",
         )
     out.print(table)
-    out.print("[dim]Open one with `ctxport view <ID>`, or carry it on with `ctxport handoff`.[/]")
+    out.print("[dim]Open one with `senate view <ID>`, or carry it on with `senate handoff`.[/]")
 
 
 def view(
@@ -229,7 +229,7 @@ def projects() -> None:
     _, index = open_archive()
     rows = index.projects()
     if not rows:
-        out.print("No projects yet. Run `ctxport import <export.zip>`.")
+        out.print("No projects yet. Run `senate import <export.zip>`.")
         return
     table = Table()
     table.add_column("Project", style="bold")
@@ -248,8 +248,13 @@ def status() -> None:
     out.print(f"claude.ai projects:   {len(index.projects())}")
     out.print(f"ChatGPT chats:        {counts.get('chatgpt', 0)}")
     out.print(f"Claude Code sessions: {counts.get('code', 0)} (from {claude_config_dir()})")
-    installed = skill.skill_path(claude_config_dir() / "skills").exists()
-    skill_state = "installed" if installed else "not installed (ctxport skill install)"
+    skills_root = claude_config_dir() / "skills"
+    if skill.skill_path(skills_root).exists():
+        skill_state = "installed"
+    elif skill.legacy_path(skills_root).exists():
+        skill_state = "old ctxport version installed (run `senate skill install` to replace it)"
+    else:
+        skill_state = "not installed (senate skill install)"
     out.print(f"Claude Code skill:    {skill_state}")
     current = memory.state(layout)
     if current.context:

@@ -106,7 +106,7 @@ ctxport search WORDS... [--source all|app|code|chatgpt] [--project TEXT]
 | --- | --- | --- | --- |
 | Claude Code | `~/.claude/CLAUDE.md` | `CLAUDE.local.md` | One `@~/…` import line |
 | Codex | `~/.codex/AGENTS.md` (or `$CODEX_HOME`) | `AGENTS.md` | A copy of the content |
-| Gemini CLI | `~/.gemini/GEMINI.md` | `GEMINI.md` | A copy of the content |
+| Gemini CLI | `~/.gemini/GEMINI.md` (or under `$GEMINI_CLI_HOME`) | `GEMINI.md` | A copy of the content |
 
 ```sh
 ctxport memory link --agent codex            # every Codex session knows your memory
@@ -114,6 +114,8 @@ ctxport link "Coursework helper" -a gemini   # this repo's GEMINI.md gets the pr
 ```
 
 Codex can't import files, and Gemini CLI only imports from folders it allows (normally your workspace, which ctxport's archive isn't in), so their blocks hold a copy. ctxport remembers every copy it writes (in `links.json` in the archive) and rewrites it whenever you run `ctxport import` or `ctxport memory import`, so it never goes stale; delete the block by hand or run `unlink` and it stops. Codex reads only the first 32 KiB of instruction files by default, and ctxport warns when a copy makes the file larger than that.
+
+Codex reads a project's `AGENTS.md` only in folders you have trusted, and reads `AGENTS.override.md` instead when that file has text (ctxport warns about the second).
 
 `AGENTS.md` and `GEMINI.md` are usually committed to the repository, and ctxport refuses to write personal context into a file git tracks unless you pass `--force`. For those two agents the global file is the safer place.
 

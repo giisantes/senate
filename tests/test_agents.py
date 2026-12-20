@@ -114,20 +114,17 @@ def test_refresh_leaves_files_git_started_tracking(layout, tmp_path, monkeypatch
     assert refresh_copies(layout).changed == [target]
 
 
-def test_warns_when_the_agent_would_not_read_the_file(layout, tmp_path, monkeypatch):
+def test_warns_when_codex_would_read_an_override(layout, tmp_path):
     context = _context(tmp_path)
-    (tmp_path / "AGENTS.override.md").write_text("override")
+    override = tmp_path / "AGENTS.override.md"
+    override.write_text("  \n")  # An empty override doesn't hide AGENTS.md.
+    result = link(layout, Agent.codex, tmp_path / "AGENTS.md", "memory", context, force=False)
+    assert not any("override" in w for w in result.warnings)
+    override.write_text("my overrides")
     result = link(layout, Agent.codex, tmp_path / "AGENTS.md", "memory", context, force=False)
     assert any("AGENTS.override.md" in w for w in result.warnings)
 
-    monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    (tmp_path / ".gemini").mkdir()
-    settings = tmp_path / ".gemini" / "settings.json"
-    settings.write_text('{"context": {"fileName": ["AGENTS.md", "CONTEXT.md"]}}')
-    result = link(layout, Agent.gemini, tmp_path / "GEMINI.md", "memory", context, force=False)
-    assert any("AGENTS.md, CONTEXT.md" in w for w in result.warnings)
-    settings.write_text('{"context": {"fileName": "GEMINI.md"}}')
-    result = link(layout, Agent.gemini, tmp_path / "GEMINI.md", "memory", context, force=False)
-    assert not any("set to read" in w for w in result.warnings)
-    settings.write_text("not json")
-    assert agents._gemini_context_names() == []
+
+def test_gemini_home_follows_gemini_cli_home(monkeypatch, tmp_path):
+    monkeypatch.setenv("GEMINI_CLI_HOME", str(tmp_path / "gh"))
+    assert target_file(Agent.gemini, None, True) == tmp_path / "gh" / ".gemini" / "GEMINI.md"

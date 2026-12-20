@@ -60,7 +60,8 @@ def _codex_home() -> Path:
 
 
 def _gemini_home() -> Path:
-    return Path.home() / ".gemini"
+    # Gemini CLI puts its .gemini folder under GEMINI_CLI_HOME when that is set.
+    return Path(os.environ.get("GEMINI_CLI_HOME") or Path.home()).expanduser() / ".gemini"
 
 
 AGENTS: dict[Agent, AgentSpec] = {
@@ -122,29 +123,20 @@ def link(
 
 
 def _unread_warnings(agent: Agent, target: Path) -> list[str]:
-    """Settings that would make the agent skip the file ctxport just wrote."""
+    """Settings that would make the agent skip the file ctxport just wrote.
+
+    Codex reads AGENTS.override.md instead of AGENTS.md in the same folder when
+    the override has any text. (Gemini CLI always reads GEMINI.md, even when
+    `context.fileName` names other files, so it needs no check.)
+    """
     if agent is Agent.codex and target.name == "AGENTS.md":
         override = target.with_name("AGENTS.override.md")
-        if override.exists():
-            return [f"{override} exists, so Codex reads it instead of {target.name}."]
-    if agent is Agent.gemini:
-        names = _gemini_context_names()
-        if names and target.name not in names:
-            return [f"Gemini CLI is set to read {', '.join(names)}, not {target.name}."]
-    return []
-
-
-def _gemini_context_names() -> list[str]:
-    """`context.fileName` from ~/.gemini/settings.json, if set (a name or a list)."""
-    try:
-        settings = json.loads((_gemini_home() / "settings.json").read_text(encoding="utf-8"))
-        value = settings.get("context", {}).get("fileName")
-    except (OSError, ValueError, AttributeError):
-        return []
-    if isinstance(value, str):
-        return [value]
-    if isinstance(value, list):
-        return [name for name in value if isinstance(name, str)]
+        try:
+            has_text = override.is_file() and bool(override.read_text(encoding="utf-8").strip())
+        except (OSError, UnicodeDecodeError):
+            has_text = False
+        if has_text:
+            return [f"{override} has text, so Codex reads it instead of {target.name}."]
     return []
 
 

@@ -109,6 +109,12 @@ class Index:
         self.db.row_factory = sqlite3.Row
         try:
             self._migrate()
+        except sqlite3.DatabaseError as exc:
+            self.db.close()
+            raise LookupFailed(
+                f"The search index {path} is damaged ({exc}). It is only a cache: delete it, "
+                "then run `ctxport import` and `ctxport index` again to rebuild it."
+            ) from exc
         except BaseException:
             self.db.close()
             raise

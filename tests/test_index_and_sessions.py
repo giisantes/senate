@@ -161,3 +161,14 @@ def test_v1_index_is_migrated_in_place(tmp_path):
         assert index.counts() == {"app": 1, "chatgpt": 1}
     finally:
         index.close()
+
+
+def test_a_damaged_index_gives_a_rebuild_hint(tmp_path):
+    import pytest
+
+    from ctxport.index import Index, LookupFailed
+
+    path = tmp_path / "index.sqlite"
+    path.write_bytes(b"this is not a database" * 100)
+    with pytest.raises(LookupFailed, match="delete it"):
+        Index(path)

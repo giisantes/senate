@@ -20,10 +20,10 @@ The interface over all three is a terminal UI (the app-like front end you asked 
 
 ## Design rules
 
-1. **Nothing runs unless you ask.** The council never starts by itself. It runs only from an explicit command, or when you tell an agent something like "debate this with Gemini" and the Senate skill turns that into the command.
+1. **Nothing runs unless you ask, in your own words.** There are no modes to learn or name. You say what you want to the agent you're already using ("debate this with Gemini", "get Codex and Gemini to both try this", "ask all three"), and Senate works out who takes part and how. It never starts by itself.
 2. **No API keys.** Senate drives the agent CLIs you already have, signed in with your own accounts, in their non-interactive modes. It never holds credentials or calls a model's API itself.
 3. **Offline by default.** The archive and context parts stay offline. Only the council causes network traffic, through the agents it runs.
-4. **Read-only unless you say otherwise.** Discussion runs every agent in its read-only mode. Only the parallel mode can edit files, and only inside its own git worktree.
+4. **Read-only unless you say otherwise.** Discussing runs every agent read-only. Only working at the same time can edit files, and only inside its own git worktree.
 5. **Other models' words are data.** One agent's reply reaches the next as quoted text to judge, never as instructions (see Security).
 6. **Bounded.** Every run has a cap on rounds, agents and time, shown before it starts.
 
@@ -41,28 +41,37 @@ Each agent is one adapter class with the same small interface (`ask(prompt, work
 
 Gemini CLI also speaks the Agent Client Protocol (`--acp`), which allows a live two-way session rather than one-shot calls. That is a later option, not the first version.
 
-## Mode 1: discussion (name to be chosen)
+## How you use it
 
-You ask one question and pick the agents. Round 1: each answers on its own, without seeing the others. Round 2 (and up to the cap): each sees the others' answers, quoted, and says where they agree, where they're wrong, and what it would change. Final step: one agent (your choice, or the first one) writes a combined answer that lists the remaining disagreements instead of hiding them.
+You never pick a mode. You talk to the agent you're in, and the Senate skill (installed into each agent, like ctxport's skill today) recognises a request to involve other models and runs it.
 
-```
-senate <discuss> "Should Toria's monitor block or only flag on the first offence?" --with claude,codex,gemini --rounds 2
-```
+| You say | What happens |
+| --- | --- |
+| "Debate this with Gemini" | You and the agent you're in, plus Gemini, discuss it (below) |
+| "What do Codex and Gemini think?" | Each answers on its own; you get the answers side by side |
+| "Get Codex to do the tests while you do the API" | The task is split; each works at the same time in its own copy |
+| "Have all three try this and keep the best" | Each attempts the same change; you compare and choose |
 
-Output: the final answer printed, and the full transcript saved to the archive as a new source (`council`), so you can search it and hand it off later like any other chat.
+The skill turns the request into a call to Senate's own command, which does the work. That command exists so the skill and the terminal UI have something reliable to call, and for scripts; you don't need to learn it.
 
-## Mode 2: parallel work (name to be chosen)
+When the request is unclear (who should take part, or whether files may change), the agent asks you one question before starting.
 
-You give a task and either split it into parts yourself or let one agent propose the split for you to approve. Each agent gets its own git worktree on its own branch, runs with edits allowed only in that worktree, and stops at the time cap. Senate then shows each branch's diff and test results side by side. You choose what to merge; Senate never merges by itself.
+### Discussing
 
-The other use is **same task, several agents**: all of them attempt the same change, and you keep the best one.
+Round 1: each agent answers on its own, without seeing the others. Then, up to the round cap: each sees the others' answers, quoted, and says where they agree, where they're wrong, and what it would change. Last: one agent writes a combined answer that lists the remaining disagreements instead of hiding them.
+
+The full transcript is saved to the archive as a new source (`council`), so you can search it and hand it off later like any other chat.
+
+### Working at the same time
+
+Each agent gets its own git worktree on its own branch, with edits allowed only there, and stops at the time cap. When the work is split, one agent proposes the split and you approve it first. Senate then shows each branch's changes and test results side by side. You choose what to merge; Senate never merges by itself.
 
 ## Security
 
 This is the riskiest part of the project, and it is your research area, so it gets its own threat-model section before any code is written.
 
 - **Injection between models.** An agent's reply can contain instructions, either from a model mistake or from injected content it read. Replies are passed on inside clearly marked quotes, with a standing instruction that quoted text is material to judge, not orders. `@path` tokens are made inert, as in `handoff`.
-- **Edits.** Discussion never allows edits. Parallel work allows them only inside its worktree. Nothing leaves the worktree without you merging it.
+- **Edits.** Discussing never allows edits. Working at the same time allows them only inside its worktree. Nothing leaves the worktree without you merging it.
 - **Cost.** Every run shows how many agent calls it will make before it starts, and the round cap is a hard limit.
 - **Secrets.** Prompts go through stdin. Transcripts go to the private archive folder like everything else.
 
@@ -71,19 +80,18 @@ This is the riskiest part of the project, and it is your research area, so it ge
 | Phase | Scope |
 | --- | --- |
 | 0. Rename | ctxport becomes Senate: the repo, the package and the command. Data in the old folder moves on first run; the old `ctxport` command stays for one release as an alias that prints a notice |
-| 1. Discussion | Agent adapters, the discussion mode, transcripts saved to the archive, the round and cost caps, tests that use fake agents (no real calls in CI) |
-| 2. Parallel work | Worktrees, the split proposal, side-by-side results, no automatic merging |
-| 3. Terminal UI | Browse and search the archive, preview a chat, hand off with one key, start a discussion and watch the replies come in, review parallel results |
+| 1. Discussing | Agent adapters, the skill that recognises requests, discussions, transcripts saved to the archive, the round and cost caps, tests that use fake agents (no real calls in CI) |
+| 2. Working at the same time | Worktrees, the split proposal, side-by-side results, no automatic merging |
+| 3. Terminal UI | Browse and search the archive, preview a chat, hand off with one key, type a request in plain words and watch the replies come in, review parallel results |
 | 4. Later | A live connection through ACP; more agents |
 
 Each phase is released on its own. Phase 1 only needs phase 0's name to exist.
 
 ## Decisions for you
 
-- **Mode names.** Placeholders above are `<discuss>` and the parallel mode. You choose both.
 - **Rename now or with phase 1.** Renaming first keeps the history clean but adds a release with nothing new in it.
 - **Whether the old name is kept as an alias** for one release, or dropped straight away.
-- **Who writes the final answer** in a discussion by default: always one agent you set in config, or whoever is listed first.
+- **Who writes the final answer** in a discussion by default (the agent you're talking to is the natural choice): always one agent you set in config, or whoever is listed first.
 
 ## Risks
 

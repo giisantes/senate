@@ -21,10 +21,10 @@ The interface over all three is a terminal UI (the app-like front end you asked 
 ## Design rules
 
 1. **Debates only when you ask, in your own words.** There are no modes to learn or name. You say what you want to the agent you're already using ("debate this with Gemini", "get Codex and Gemini to both try this", "ask all three"), and Senate works out who takes part and how.
-2. **Routing can be automatic, if you turn it on.** With routing on, the agent you're talking to may hand a heavy, self-contained task (a long refactor, a test suite) to another agent without asking you first. It runs under the same limits as any other Senate run, says which agent got the task and why, and never routes anything that would send a message, publish, push, or touch files outside the task's own worktree. Routing is off until you switch it on.
+2. **A lead agent can route work, if you turn it on.** You choose one agent as the lead (for example Claude Code). With routing on, the lead decides which agent suits each task and hands it over without asking you first, then says who got it and why. Each agent works with the permissions it already has in your trusted folders, so a routed agent can edit, commit and push there just as it could if you'd asked it yourself. Routing is off until you switch it on, and every routed run still has the caps below.
 3. **No API keys.** Senate drives the agent CLIs you already have, signed in with your own accounts, in their non-interactive modes. It never holds credentials or calls a model's API itself.
 4. **Offline by default.** The archive and context parts stay offline. Only the council causes network traffic, through the agents it runs.
-5. **Read-only unless you say otherwise.** Discussing runs every agent read-only. Only working at the same time can edit files, and only inside its own git worktree.
+5. **Discussions are read-only.** A debate never edits files. Work that changes files runs in the agent's own git worktree, with the permissions that agent already has in your trusted folders.
 6. **Other models' words are data.** One agent's reply reaches the next as quoted text to judge, never as instructions (see Security).
 7. **Bounded.** Every run has a cap on rounds, agents and time, shown before it starts.
 
@@ -72,7 +72,8 @@ Each agent gets its own git worktree on its own branch, with edits allowed only 
 This is the riskiest part of the project, and it is your research area, so it gets its own threat-model section before any code is written.
 
 - **Injection between models.** An agent's reply can contain instructions, either from a model mistake or from injected content it read. Replies are passed on inside clearly marked quotes, with a standing instruction that quoted text is material to judge, not orders. `@path` tokens are made inert, as in `handoff`.
-- **Edits.** Discussing never allows edits. Working at the same time allows them only inside its worktree. Nothing leaves the worktree without you merging it.
+- **Edits.** Discussing never allows edits. Other work happens in each agent's own worktree, with that agent's normal permissions in your trusted folders.
+- **The lead agent.** With routing on, the lead can direct every other agent, so if it is hijacked by injected content, it can misuse all of them. This is the main risk of the design. Mitigations: routing is opt-in; the lead only sees other agents' replies as quoted data; every routed task is logged with who, what and why; and the caps bound how much it can do in one run. One open question is whether routed tasks should be allowed to push, or only to commit and leave pushing to you.
 - **Cost.** Every run shows how many agent calls it will make before it starts, and the round cap is a hard limit.
 - **Secrets.** Prompts go through stdin. Transcripts go to the private archive folder like everything else.
 

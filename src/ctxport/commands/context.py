@@ -202,6 +202,7 @@ def memory_clear() -> None:
         out.print("Memory moved to the trash.")
         for path in agents.drop_copies(layout, MEMORY_KEY):
             out.print(f"Removed the copy from {path}")
-        out.print("[dim]Claude Code's import line stays until you run `ctxport memory unlink`.[/]")
+        if MEMORY_KEY in linked_keys(AGENTS[Agent.claude].global_file()):
+            out.print("[dim]Claude Code's import line stays until `ctxport memory unlink`.[/]")
     else:
         out.print("No memory stored.")

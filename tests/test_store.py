@@ -154,3 +154,17 @@ def test_index_text_drops_scaffolding():
         "<details>\n<summary>Thinking</summary>\n\nhmm\n\n</details>\n```python\nx = 1\n```"
     )
     assert "summary" not in text and "```" not in text and "hmm" in text and "x = 1" in text
+
+
+def test_prune_keeps_claude_chats_that_failed_to_parse(layout, index, make_export):
+    from ctxport.export import read_export
+    from ctxport.store import import_export
+    from tests.conftest import CHAT_A, conversation
+
+    import_export(layout, index, read_export(make_export([conversation()])))
+    broken = conversation()
+    broken["chat_messages"] = "not a list"
+    data = read_export(make_export([broken]))
+    report = import_export(layout, index, data, prune=True)
+    assert report.chats_trashed == 0 and data.skipped
+    assert index.get("app", CHAT_A) is not None

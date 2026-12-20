@@ -24,7 +24,14 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
-from ctxport.link import LinkResult, has_block, import_line, put_block, remove_block
+from ctxport.link import (
+    LinkRefused,
+    LinkResult,
+    has_block,
+    import_line,
+    put_block,
+    remove_block,
+)
 from ctxport.paths import Layout, claude_config_dir
 from ctxport.store import atomic_write
 
@@ -105,11 +112,11 @@ def link(
     result = put_block(target, key, block_body(agent, context_file), force=force)
     warnings = list(result.warnings)
     if AGENTS[agent].style == "copy":
-        _remember(layout, Copy(str(target), key, str(context_file.resolve())))
+        _remember(layout, Copy(str(target), key, str(context_file.resolve()), forced=force))
         if agent is Agent.codex and target.stat().st_size > CODEX_LIMIT_BYTES:
             warnings.append(
                 f"{target.name} is over 32 KiB; Codex reads only the first 32 KiB by default "
-                "(raise project_doc_max_bytes in ~/.codex/config.toml)."
+                "(raise project_doc_max_bytes in Codex's config.toml)."
             )
     return LinkResult(result.target, result.changed, warnings)
 
@@ -128,6 +135,7 @@ class Copy:
     target: str
     key: str
     source: str
+    forced: bool = False  # Linked with --force into a file git tracks.
 
 
 def _registry(layout: Layout) -> Path:
@@ -154,26 +162,38 @@ def _remember(layout: Layout, copy: Copy) -> None:
     _save(layout, [*others, copy])
 
 
-def refresh_copies(layout: Layout) -> list[Path]:
-    """Rewrite every recorded copy whose block still exists. Returns the files changed.
+@dataclass(frozen=True)
+class Refresh:
+    changed: list[Path]
+    refused: list[Path]  # Now tracked by git, and not linked with --force.
+
+
+def refresh_copies(layout: Layout) -> Refresh:
+    """Rewrite every recorded copy whose block still exists.
 
     A block the user deleted by hand, or whose source is gone, is dropped from
-    the registry instead of being written back.
+    the registry instead of being written back. A file git has started tracking
+    since it was linked is left alone (and reported), unless it was linked with
+    --force, so personal context is never written into a commit unasked.
     """
-    changed: list[Path] = []
+    report = Refresh([], [])
     kept: list[Copy] = []
     for copy in _copies(layout):
         target, source = Path(copy.target), Path(copy.source)
         if not source.exists() or not has_block(target, copy.key):
             continue
         kept.append(copy)
-        # force: the user already chose this file when linking.
-        result = put_block(target, copy.key, source.read_text(encoding="utf-8"), force=True)
+        body = source.read_text(encoding="utf-8")
+        try:
+            result = put_block(target, copy.key, body, force=copy.forced)
+        except LinkRefused:
+            report.refused.append(target)
+            continue
         if result.changed:
-            changed.append(target)
+            report.changed.append(target)
     if kept or _registry(layout).exists():
         _save(layout, kept)
-    return changed
+    return report
 
 
 def drop_copies(layout: Layout, key: str) -> list[Path]:

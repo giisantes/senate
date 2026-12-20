@@ -27,7 +27,7 @@ from pydantic import Field, ValidationError, field_validator
 
 from ctxport.export import MAX_MEMBER_BYTES, ExportError
 from ctxport.index import Document, Index
-from ctxport.models import EPOCH, _Lenient
+from ctxport.models import EPOCH, _Lenient, one_line
 from ctxport.paths import Layout
 from ctxport.render import details, fence, frontmatter, utc_stamp
 from ctxport.store import atomic_write, index_text, move_to_trash, sha256, slugify
@@ -109,13 +109,15 @@ class GPTConversation(_Lenient):
 
     @property
     def name(self) -> str:
-        return self.title.strip() or "Untitled"
+        return one_line(self.title) or "Untitled"
 
 
 @dataclass
 class ChatGPTExport:
     conversations: list[GPTConversation] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
+    # IDs of records that failed to parse: still in the export, so never pruned.
+    skipped_ids: set[str] = field(default_factory=set)
 
 
 @dataclass
@@ -228,6 +230,8 @@ def read_chatgpt_export(path: Path) -> ChatGPTExport:
             first = exc.errors()[0]
             where = ".".join(str(part) for part in first["loc"]) or "record"
             data.skipped.append(f"ChatGPT conversation {ident}: {where}: {first['msg']}")
+            if ident != "?":
+                data.skipped_ids.add(str(ident))
     return data
 
 
@@ -334,7 +338,7 @@ def import_chatgpt(
     """Write changed conversations as Markdown and index them under `chatgpt`."""
     layout.ensure()
     report = ChatGPTReport(skipped=list(data.skipped))
-    seen: set[str] = set()
+    seen: set[str] = set(data.skipped_ids)
     with index.transaction():
         for conversation in data.conversations:
             seen.add(conversation.id)

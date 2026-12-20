@@ -46,9 +46,9 @@ def test_codex_gets_a_copy_that_refreshes(layout, tmp_path):
     assert text.startswith("# My rules\n") and "Likes Rust." in text and "@" not in text
 
     context.write_text("# About me\n\nLikes Go now.\n")
-    assert refresh_copies(layout) == [target]
+    assert refresh_copies(layout).changed == [target]
     assert "Likes Go now." in target.read_text() and "Likes Rust." not in target.read_text()
-    assert refresh_copies(layout) == []  # nothing changed
+    assert refresh_copies(layout).changed == []  # nothing changed
 
 
 def test_refresh_drops_copies_the_user_removed(layout, tmp_path):
@@ -57,7 +57,7 @@ def test_refresh_drops_copies_the_user_removed(layout, tmp_path):
     link(layout, Agent.codex, target, "memory", context, force=False)
     remove_block(target, "memory")
     context.write_text("changed")
-    assert refresh_copies(layout) == []
+    assert refresh_copies(layout).changed == []
     assert not has_block(target, "memory")
     assert agents._copies(layout) == []
 
@@ -69,7 +69,7 @@ def test_forget_and_damaged_registry(layout, tmp_path):
     agents.forget(layout, target, "memory")
     assert agents._copies(layout) == []
     (layout.root / "links.json").write_text("{broken")
-    assert refresh_copies(layout) == []
+    assert refresh_copies(layout).changed == []
 
 
 def test_copied_markers_cannot_close_the_block(layout, tmp_path):
@@ -98,3 +98,17 @@ def test_drop_copies_removes_deleted_text(layout, tmp_path):
     assert agents.drop_copies(layout, "memory") == [codex]
     assert "Likes Rust" not in codex.read_text()
     assert [c.key for c in agents._copies(layout)] == ["project=1"]
+
+
+def test_refresh_leaves_files_git_started_tracking(layout, tmp_path, monkeypatch):
+    context = _context(tmp_path)
+    target = tmp_path / "AGENTS.md"
+    link(layout, Agent.codex, target, "memory", context, force=False)
+    context.write_text("new private text")
+    monkeypatch.setattr("ctxport.link.is_tracked", lambda path: True)
+    result = refresh_copies(layout)
+    assert result.refused == [target] and "new private text" not in target.read_text()
+
+    link(layout, Agent.codex, target, "memory", context, force=True)
+    context.write_text("forced text")
+    assert refresh_copies(layout).changed == [target]

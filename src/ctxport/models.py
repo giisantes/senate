@@ -33,6 +33,12 @@ def parse_time(value: object) -> datetime:
 Timestamp = Annotated[datetime, BeforeValidator(parse_time)]
 
 
+def one_line(text: str) -> str:
+    """Titles go into Markdown headings: a newline in one could forge a new
+    heading (and a fake turn in `ctxport handoff`), so collapse all whitespace."""
+    return " ".join(text.split())
+
+
 class _Lenient(BaseModel):
     model_config = ConfigDict(extra="allow", populate_by_name=True)
 
@@ -77,7 +83,7 @@ class Conversation(_Lenient):
 
     @property
     def title(self) -> str:
-        return self.name.strip() or "Untitled"
+        return one_line(self.name) or "Untitled"
 
 
 class ProjectDoc(_Lenient):
@@ -106,4 +112,4 @@ class Project(_Lenient):
 
     @property
     def title(self) -> str:
-        return self.name.strip() or "Untitled project"
+        return one_line(self.name) or "Untitled project"

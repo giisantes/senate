@@ -11,7 +11,7 @@ from typing import Annotated
 import typer
 from rich.console import Console
 
-from ctxport.agents import Agent
+from ctxport.agents import Agent, Refresh
 from ctxport.handoff import SOURCES
 from ctxport.index import Index, Source
 from ctxport.paths import Layout, default_layout
@@ -79,3 +79,13 @@ def parse_date(value: str | None, *, end: bool = False) -> datetime | None:
     except ValueError as exc:
         raise typer.BadParameter("Use YYYY-MM-DD, or 7d / 2w / 3m / 1y.") from exc
     return day + timedelta(days=1) if end else day
+
+
+def report_refresh(result: Refresh) -> None:
+    for path in result.changed:
+        out.print(f"[dim]Updated the copy in {path}[/]")
+    for path in result.refused:
+        err.print(
+            f"[yellow]Warning:[/] git now tracks {path}, so its copy was not updated. "
+            "Run `ctxport unlink` (or `memory unlink`) for it, or link again with --force."
+        )

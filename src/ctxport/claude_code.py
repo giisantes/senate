@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from ctxport.index import Document, Index
-from ctxport.models import EPOCH, parse_time
+from ctxport.models import EPOCH, one_line, parse_time
 from ctxport.paths import Layout
 from ctxport.render import frontmatter, utc_stamp
 from ctxport.store import atomic_write, slugify
@@ -58,7 +58,7 @@ class Session:
     @property
     def title(self) -> str:
         if self.summary:
-            return self.summary
+            return one_line(self.summary)
         for turn in self.turns:
             if turn.role == "user":
                 first = turn.text.strip().splitlines()[0]

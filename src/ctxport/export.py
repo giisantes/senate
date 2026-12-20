@@ -34,6 +34,8 @@ class ExportData:
     conversations: list[Conversation] = field(default_factory=list)
     projects: list[Project] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
+    # IDs of records that failed to parse: still in the export, so never pruned.
+    skipped_ids: set[str] = field(default_factory=set)
     has_projects_file: bool = False
 
 
@@ -74,7 +76,7 @@ def _as_list(value: Any, what: str) -> list[Any]:
 
 
 def _parse_all[T: (Conversation, Project)](
-    model: type[T], raw: Iterable[Any], skipped: list[str]
+    model: type[T], raw: Iterable[Any], skipped: list[str], skipped_ids: set[str]
 ) -> list[T]:
     parsed: list[T] = []
     for item in raw:
@@ -85,6 +87,8 @@ def _parse_all[T: (Conversation, Project)](
             first = exc.errors()[0]
             where = ".".join(str(part) for part in first["loc"])
             skipped.append(f"{model.__name__} {ident}: {where}: {first['msg']}")
+            if isinstance(ident, str) and ident != "?":
+                skipped_ids.add(ident)
     return parsed
 
 
@@ -103,7 +107,7 @@ def read_export(path: Path) -> ExportData:
                 files = {CONVERSATIONS: json.load(handle)}
         else:
             raise ExportError(f"{path} is not a .zip, a folder or a conversations.json.")
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         raise ExportError(f"Invalid JSON in {path}: {exc}") from exc
 
     if CONVERSATIONS not in files:
@@ -111,8 +115,11 @@ def read_export(path: Path) -> ExportData:
 
     data = ExportData(has_projects_file=PROJECTS in files)
     data.conversations = _parse_all(
-        Conversation, _as_list(files[CONVERSATIONS], CONVERSATIONS), data.skipped
+        Conversation, _as_list(files[CONVERSATIONS], CONVERSATIONS), data.skipped, data.skipped_ids
     )
     if PROJECTS in files:
-        data.projects = _parse_all(Project, _as_list(files[PROJECTS], PROJECTS), data.skipped)
+        project_ids: set[str] = set()  # Projects are never pruned, so these aren't needed.
+        data.projects = _parse_all(
+            Project, _as_list(files[PROJECTS], PROJECTS), data.skipped, project_ids
+        )
     return data

@@ -268,8 +268,9 @@ def import_chats(
     conversations: list[Conversation],
     report: ImportReport,
     prune: bool,
+    skipped_ids: set[str] | None = None,
 ) -> None:
-    seen: set[str] = set()
+    seen: set[str] = set(skipped_ids or ())
     for conversation in conversations:
         seen.add(conversation.uuid)
         project = index.project_name(conversation.project_uuid) or ""
@@ -335,5 +336,5 @@ def import_export(
     report = ImportReport(skipped=list(data.skipped), has_projects_file=data.has_projects_file)
     with index.transaction():
         import_projects(layout, index, data.projects, report)
-        import_chats(layout, index, data.conversations, report, prune)
+        import_chats(layout, index, data.conversations, report, prune, data.skipped_ids)
     return report

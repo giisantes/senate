@@ -19,6 +19,7 @@ from ctxport.commands._shared import (
     err,
     open_archive,
     out,
+    report_refresh,
 )
 from ctxport.index import Index, LookupFailed, ProjectRow
 from ctxport.link import LinkResult, linked_keys, remove_block
@@ -146,8 +147,7 @@ def memory_import(
             "[yellow]Warning:[/] this is over 40,000 characters. Agents load it in every "
             "session it is linked to, which uses up context."
         )
-    for changed in agents.refresh_copies(layout):
-        out.print(f"[dim]Updated the copy in {changed}[/]")
+    report_refresh(agents.refresh_copies(layout))
     out.print(f"[dim]{context}. Run `ctxport memory link` to give it to a coding agent.[/]")
 
 

@@ -22,6 +22,7 @@ from ctxport.commands._shared import (
     open_archive,
     out,
     parse_date,
+    report_refresh,
 )
 from ctxport.export import read_export
 from ctxport.index import MARK_OFF, MARK_ON, Index, LookupFailed
@@ -96,8 +97,7 @@ def _report_missing(trashed: int, missing: list[str]) -> None:
 
 def _refresh(layout: Layout) -> None:
     """Keep copied context (for agents without imports) in step with the archive."""
-    for path in refresh_copies(layout):
-        out.print(f"[dim]Updated the copy in {path}[/]")
+    report_refresh(refresh_copies(layout))
 
 
 def index_cmd(

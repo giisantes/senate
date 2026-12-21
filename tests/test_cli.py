@@ -5,7 +5,7 @@ from typer.testing import CliRunner
 
 from senate.cli import app, parse_date
 from senate.export import ExportError
-from tests.conftest import CHAT_A, conversation, project
+from tests.conftest import CHAT_A, PROJECT, conversation, project
 
 runner = CliRunner()
 
@@ -243,3 +243,39 @@ def test_main_reports_os_errors_cleanly(monkeypatch, tmp_path):
     with pytest.raises(SystemExit) as exit_info:
         cli.main()
     assert exit_info.value.code == 1
+
+
+def test_json_output_for_view_projects_and_artifacts(make_export):
+    import json
+
+    from tests.test_artifacts import with_artifact
+
+    invoke("import", str(make_export([with_artifact()], [project()])))
+
+    viewed = json.loads(invoke("view", CHAT_A[:8], "--json").output)
+    assert viewed["id"] == CHAT_A and viewed["source"] == "app"
+    assert "Planning the sqlite index" in viewed["markdown"]
+
+    listed = json.loads(invoke("projects", "--json").output)
+    assert listed == [
+        {
+            "id": PROJECT,
+            "name": "Coursework helper",
+            "slug": listed[0]["slug"],
+            "path": listed[0]["path"],
+        }
+    ]
+
+    saved = json.loads(invoke("artifacts", CHAT_A[:8], "--json").output)
+    assert saved["id"] == CHAT_A
+    assert [f["name"] for f in saved["files"]] == ["index-script.py"]
+    assert saved["files"][0]["bytes"] > 0
+
+    found = json.loads(invoke("search", "sqlite", "--json").output)
+    assert set(found[0]) == set(viewed) - {"markdown"} | {"snippet"}
+
+
+def test_projects_json_is_an_empty_list_before_import():
+    import json
+
+    assert json.loads(invoke("projects", "--json").output) == []

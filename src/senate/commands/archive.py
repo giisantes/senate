@@ -25,7 +25,7 @@ from senate.commands._shared import (
     report_refresh,
 )
 from senate.export import read_export
-from senate.index import MARK_OFF, MARK_ON, Index, LookupFailed
+from senate.index import MARK_OFF, MARK_ON, Document, Index, LookupFailed
 from senate.paths import Layout, claude_config_dir
 from senate.store import artifacts_dir, import_export
 from senate.view import show, strip_controls
@@ -126,7 +126,7 @@ def search(
     since: Annotated[str | None, typer.Option(help="Last active on or after: date or 7d.")] = None,
     until: Annotated[str | None, typer.Option(help="Last active on or before this date.")] = None,
     limit: Annotated[int, typer.Option(min=1, max=500)] = 20,
-    as_json: Annotated[bool, typer.Option("--json", help="Machine-readable output.")] = False,
+    as_json: Annotated[bool, typer.Option("--json", help=JSON_HELP)] = False,
     refresh: Annotated[
         bool, typer.Option(help="Re-index changed Claude Code sessions first.")
     ] = True,
@@ -144,20 +144,15 @@ def search(
         limit=limit,
     )
     if as_json:
-        rows = [
-            {
-                "id": hit.document.ext_id,
-                "source": hit.document.source,
-                "title": hit.document.title,
-                "project": hit.document.project,
-                "created": hit.document.created,
-                "updated": hit.document.updated,
-                "path": hit.document.path,
-                "snippet": hit.snippet.replace(MARK_ON, "").replace(MARK_OFF, ""),
-            }
-            for hit in hits
-        ]
-        sys.stdout.write(json.dumps(rows, ensure_ascii=False, indent=2) + "\n")
+        _write_json(
+            [
+                {
+                    **_document_json(hit.document),
+                    "snippet": hit.snippet.replace(MARK_ON, "").replace(MARK_OFF, ""),
+                }
+                for hit in hits
+            ]
+        )
         return
     if not hits:
         out.print("No matches.")
@@ -188,15 +183,39 @@ def search(
     out.print("[dim]Open one with `senate view <ID>`, or carry it on with `senate handoff`.[/]")
 
 
+JSON_HELP = "Machine-readable output, for scripts and plugins."
+
+
+def _write_json(value: object) -> None:
+    sys.stdout.write(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
+
+
+def _document_json(document: Document) -> dict[str, str]:
+    """The fields every JSON listing shares, so scripts can rely on one shape."""
+    return {
+        "id": document.ext_id,
+        "source": document.source,
+        "title": document.title,
+        "project": document.project,
+        "created": document.created,
+        "updated": document.updated,
+        "path": document.path,
+    }
+
+
 def view(
     ident: Annotated[str, typer.Argument(metavar="ID", help="A chat or session ID, or its start.")],
     raw: Annotated[bool, typer.Option(help="Print the Markdown file as it is.")] = False,
     pager: Annotated[bool, typer.Option(help="Page long output.")] = True,
+    as_json: Annotated[bool, typer.Option("--json", help=JSON_HELP)] = False,
 ) -> None:
     """Show one archived chat or session."""
     _, index = open_archive()
     document = index.find(ident)
     markdown = Path(document.path).read_text(encoding="utf-8")
+    if as_json:
+        _write_json({**_document_json(document), "markdown": markdown})
+        return
     if not sys.stdout.isatty():
         sys.stdout.write(markdown)  # Piped to a file or another program: exact bytes.
         return
@@ -208,6 +227,7 @@ def view(
 
 def artifacts(
     ident: Annotated[str, typer.Argument(metavar="ID", help="A claude.ai chat ID, or its start.")],
+    as_json: Annotated[bool, typer.Option("--json", help=JSON_HELP)] = False,
 ) -> None:
     """List the artifacts and files saved from one claude.ai chat."""
     _, index = open_archive()
@@ -216,6 +236,17 @@ def artifacts(
         raise LookupFailed("Artifacts are saved for claude.ai chats only.")
     folder = artifacts_dir(Path(document.path))
     files = sorted(folder.iterdir()) if folder.is_dir() else []
+    if as_json:
+        _write_json(
+            {
+                **_document_json(document),
+                "files": [
+                    {"name": path.name, "path": str(path), "bytes": path.stat().st_size}
+                    for path in files
+                ],
+            }
+        )
+        return
     if not files:
         out.print(f"No artifacts in [bold]{escape(document.title)}[/].")
         return
@@ -224,10 +255,17 @@ def artifacts(
         out.print(f"{escape(str(path))}  [dim]({path.stat().st_size:,} bytes)[/]")
 
 
-def projects() -> None:
+def projects(
+    as_json: Annotated[bool, typer.Option("--json", help=JSON_HELP)] = False,
+) -> None:
     """List imported claude.ai projects."""
     _, index = open_archive()
     rows = index.projects()
+    if as_json:
+        _write_json(
+            [{"id": row.uuid, "name": row.name, "slug": row.slug, "path": row.path} for row in rows]
+        )
+        return
     if not rows:
         out.print("No projects yet. Run `senate import <export.zip>`.")
         return

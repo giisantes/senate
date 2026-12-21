@@ -103,6 +103,8 @@ senate search WORDS... [--source all|app|code|chatgpt] [--project TEXT]
 - `--project` matches a claude.ai project name, or any part of a Claude Code session's folder path.
 - `--json` prints results for scripts, or for Claude Code itself to run.
 
+`senate view`, `senate projects` and `senate artifacts` take `--json` too. Every chat and session comes back with the same fields (`id`, `source`, `title`, `project`, `created`, `updated`, `path`); `view` adds the full `markdown`, `search` adds a `snippet`, and `artifacts` adds a `files` list with each file's name, path and size.
+
 ## Using it with Claude Code
 
 `senate link` writes this, and nothing else, to `./CLAUDE.local.md`:

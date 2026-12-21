@@ -12,6 +12,7 @@ These are new features that don't break anything, so the next release should be 
 
 ### Added
 
+- `--json` on `senate view`, `senate projects` and `senate artifacts`, with the same fields as `senate search --json`, so scripts and editor plugins never have to read the printed tables. ([#22](https://github.com/giisantes/senate/issues/22))
 - `senate sync` saves new Claude Code sessions and imports any export in Downloads that hasn't been imported yet. `senate auto on` runs it by itself, daily and whenever a file is downloaded (Linux, systemd user units); `senate auto off` removes it.
 
 - `senate setup`: a guided first run. It finds your coding agents, explains where to request each export, imports the zips it finds in Downloads, indexes Claude Code sessions, offers to add and link your memory, and installs the Claude Code skill. Every step can be skipped and it is safe to repeat.

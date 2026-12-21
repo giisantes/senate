@@ -10,9 +10,11 @@ from senate import __version__, background, memory, skill
 from senate.commands import archive, context
 from senate.commands._shared import close_all, err, out, parse_date
 from senate.commands.background import auto_app, sync
+from senate.commands.debate import debate
 from senate.commands.handoff import handoff
 from senate.commands.setup import setup
 from senate.commands.skills import skill_app
+from senate.debate import DebateError
 from senate.export import ExportError
 from senate.index import LookupFailed
 from senate.link import LinkRefused
@@ -42,6 +44,7 @@ app.command()(archive.status)
 app.command()(context.link)
 app.command()(context.unlink)
 app.command()(handoff)
+app.command()(debate)
 app.add_typer(context.memory_app, name="memory")
 app.add_typer(skill_app, name="skill")
 
@@ -73,6 +76,7 @@ def main() -> None:
         memory.MemoryImportError,
         skill.SkillRefused,
         background.BackgroundError,
+        DebateError,
         OSError,  # Permission denied, disk full: a message, not a traceback.
     ) as exc:
         err.print(f"[red]Error:[/] {exc}")

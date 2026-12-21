@@ -12,6 +12,9 @@ These are new features that don't break anything, so the next release should be 
 
 ### Added
 
+- `senate debate "question"`: asks the coding agents you have installed (Claude Code, Codex, Gemini CLI) the same question, lets them challenge each other for up to four rounds, and prints one combined answer with a list of what they still dispute. Agents run read-only, signed in as you; other agents' answers reach each one as quoted material, not instructions. The debate is saved to the archive as a new `council` source, so `search`, `view` and `handoff` work on it. The Claude Code skill runs it when you ask for other models' views.
+- The search index moves to schema 3 to allow the `council` source; older indexes are upgraded in place.
+
 - `senate sync` saves new Claude Code sessions and imports any export in Downloads that hasn't been imported yet. `senate auto on` runs it by itself, daily and whenever a file is downloaded (Linux, systemd user units); `senate auto off` removes it.
 
 - `senate setup`: a guided first run. It finds your coding agents, explains where to request each export, imports the zips it finds in Downloads, indexes Claude Code sessions, offers to add and link your memory, and installs the Claude Code skill. Every step can be skipped and it is safe to repeat.

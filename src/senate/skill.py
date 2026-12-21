@@ -21,8 +21,8 @@ LEGACY_MARKER = "<!-- managed by ctxport: `ctxport skill install` rewrites this 
 
 SKILL_MD = f"""---
 name: {SKILL_NAME}
-description: Search and read the user's past claude.ai and ChatGPT chats, claude.ai projects and artifacts, and earlier Claude Code sessions, archived locally by senate. Use when the user refers to something discussed before ("we talked about", "in my claude.ai chat", "in ChatGPT", "last time", "that artifact"), asks what they decided earlier, or wants context from a claude.ai project.
-allowed-tools: Bash(senate search *) Bash(senate view *) Bash(senate artifacts *) Bash(senate projects)
+description: Search and read the user's past claude.ai and ChatGPT chats, claude.ai projects and artifacts, and earlier Claude Code sessions, archived locally by senate. Use when the user refers to something discussed before ("we talked about", "in my claude.ai chat", "in ChatGPT", "last time", "that artifact"), asks what they decided earlier, or wants context from a claude.ai project. Also use when the user asks for other AI models' views ("debate this with Gemini", "what do Codex and Gemini think", "get a second opinion from Codex").
+allowed-tools: Bash(senate search *) Bash(senate view *) Bash(senate artifacts *) Bash(senate projects) Bash(senate debate *)
 ---
 
 {MARKER}
@@ -44,6 +44,23 @@ machine. Search them instead of asking the user to repeat themselves.
 3. For files Claude made in a claude.ai chat: `senate artifacts <id>` lists their
    paths. Open them with your normal file tools.
 4. `senate projects` lists the user's claude.ai projects.
+
+## Asking other models (only when the user asks)
+
+When the user asks you to debate something with other models, or wants their views:
+
+    senate debate "<the question, with the context they need>" --with claude,gemini
+
+- `--with` lists who takes part: `claude`, `codex`, `gemini`. Include `claude` so your
+  side is argued too. Name only the models the user asked for.
+- `--rounds 1` when they only want each model's view; the default 2 adds a rebuttal round.
+- Write the question so it stands alone: the other models cannot see this conversation.
+  Never put secrets, keys or private data in it.
+- It prints the combined answer and what is still disputed. Report both, and say that
+  it came from a debate between those models.
+- Never start a debate on your own initiative: it uses the user's limits on each model.
+- If the request is unclear (who should take part, or what exactly to ask), ask the
+  user one question first.
 
 ## Rules
 

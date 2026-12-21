@@ -172,3 +172,40 @@ def test_a_damaged_index_gives_a_rebuild_hint(tmp_path):
     path.write_bytes(b"this is not a database" * 100)
     with pytest.raises(LookupFailed, match="delete it"):
         Index(path)
+
+
+def test_v2_index_gains_the_council_source(tmp_path):
+    import sqlite3
+
+    from senate.index import SCHEMA_VERSION, Document, Index
+
+    path = tmp_path / "v2.sqlite"
+    db = sqlite3.connect(path)
+    db.executescript(
+        """
+        CREATE TABLE documents (
+            id INTEGER PRIMARY KEY,
+            source TEXT NOT NULL CHECK (source IN ('app', 'code', 'chatgpt')),
+            ext_id TEXT NOT NULL, title TEXT NOT NULL DEFAULT '',
+            project TEXT NOT NULL DEFAULT '', created TEXT NOT NULL DEFAULT '',
+            updated TEXT NOT NULL DEFAULT '', path TEXT NOT NULL, fingerprint TEXT NOT NULL,
+            UNIQUE (source, ext_id));
+        CREATE INDEX documents_updated ON documents (updated);
+        CREATE VIRTUAL TABLE documents_fts USING fts5 (
+            title, body, tokenize = 'porter unicode61 remove_diacritics 2');
+        INSERT INTO documents VALUES (3, 'chatgpt', 'gpt', 'Old', '', '', '2026-01-01', 'p', 'f');
+        INSERT INTO documents_fts (rowid, title, body) VALUES (3, 'Old', 'zebra crossing');
+        PRAGMA user_version = 2;
+        """
+    )
+    db.commit()
+    db.close()
+
+    index = Index(path)
+    try:
+        assert index.db.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 3
+        assert [hit.document.ext_id for hit in index.search("zebra")] == ["gpt"]
+        index.upsert(Document("council", "d1", "Debate", "", "", "2026-02-01", "p2", "f2"), "owl")
+        assert index.counts() == {"chatgpt": 1, "council": 1}
+    finally:
+        index.close()

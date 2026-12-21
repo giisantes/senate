@@ -29,6 +29,7 @@ class SourceChoice(StrEnum):
     app = "app"
     code = "code"
     chatgpt = "chatgpt"
+    council = "council"
 
     def as_source(self) -> Source | None:
         return None if self is SourceChoice.all else self.value  # type: ignore[return-value]

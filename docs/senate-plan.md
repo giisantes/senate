@@ -82,7 +82,7 @@ This is the riskiest part of the project, and it is your research area, so it ge
 | Phase | Scope |
 | --- | --- |
 | 0. Rename (done) | ctxport became Senate: the repo, the package and the command. There is no `ctxport` alias, but everything set up under the old name keeps working: the data folder moves on first run and a link is left at the old path, old blocks in agent files are found and upgraded, the old skill is replaced, and `CTXPORT_HOME` is still read |
-| 1. Discussing | Agent adapters, the skill that recognises requests, discussions, transcripts saved to the archive, the round and cost caps, tests that use fake agents (no real calls in CI) |
+| 1. Discussing (built: `senate debate`) | Agent adapters, the skill that recognises requests, discussions, transcripts saved to the archive, the round and cost caps, tests that use fake agents (no real calls in CI) |
 | 2. Working at the same time | Worktrees, the split proposal, side-by-side results, no automatic merging, and automatic routing (off by default) |
 | 3. Terminal UI | Browse and search the archive, preview a chat, hand off with one key, type a request in plain words and watch the replies come in, review parallel results |
 | 4. Later | A live connection through ACP; more agents |

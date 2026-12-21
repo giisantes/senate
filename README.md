@@ -153,6 +153,32 @@ The brief keeps the first message (what you asked) and as many of the latest mes
 
 `handoff` re-indexes changed Claude Code sessions first, so you can hand off the session you're in.
 
+## Ask several models at once
+
+When you want more than one opinion, `debate` puts the same question to the coding agents you have installed, lets them challenge each other, and gives you one answer:
+
+```sh
+senate debate "Should the search index live in SQLite or in flat files?"
+senate debate "Is this migration safe to run on live data?" --with claude,codex --rounds 1
+git diff | senate debate - --with claude,gemini        # read the question from a pipe
+```
+
+1. Each agent answers alone, without seeing the others.
+2. Each one reads the others' answers and says where it agrees and where they are wrong (`--rounds 1` skips this; the default is 2, the most is 4).
+3. One agent (`--final`, by default the first) writes the answer for you, with a **Still disputed** list of the points they never agreed on.
+
+It only runs when you ask. Inside Claude Code, once `senate skill install` has been run, you can say "debate this with Gemini" and Claude runs it for you.
+
+Things worth knowing:
+
+- **It uses your own sign-ins and limits.** Senate holds no API keys: it starts `claude`, `codex` and `gemini` as you. Before it starts it prints the most agent runs it can make (agents × rounds + 1).
+- **Every agent is read-only.** Claude Code runs in plan mode, Codex in its read-only sandbox, Gemini CLI in plan mode, in the folder you ran the command from. They can read that project to answer; they can't change it.
+- **Other agents' answers are quoted, not obeyed.** Each prompt says the quoted answers are material to judge, and the quoting can't be closed from inside an answer.
+- **The whole debate is saved** to the archive like any other chat: `senate search --source council`, `senate view ID`, `senate handoff ID`.
+- An agent that fails or times out (`--timeout`, 300 seconds each by default) is left out and named; the rest carry on.
+
+`debate` is a working name, like `handoff`.
+
 ## Artifacts
 
 Every artifact and every file Claude created in a chat is saved next to the chat, as the version you last saw: Senate replays Claude's edits (`update`, `rewrite`, and `str_replace` on created files) in order. Extensions follow the artifact type, so a Python artifact becomes `.py`, a React one `.jsx`, a diagram `.mmd`.
@@ -224,6 +250,7 @@ If an import fails or looks wrong after Anthropic changes the export, open an is
 
 ## Roadmap
 
+- **Next for the council:** several agents working on separate tasks at the same time, each in its own git worktree; a lead agent that hands tasks out. See [the Senate plan](docs/senate-plan.md).
 - **Next:** index Codex CLI and Gemini CLI sessions; ChatGPT memory; `handoff` for the latest session in this folder without an ID. See [the multi-model plan](docs/multi-model-plan.md).
 - **Later:** attachments; search ranking that favours recent chats; `view` paging by message.
 - **Later, maybe:** an opt-in live sync (read-only, credentials in the system keyring), only if it can be done without breaking Anthropic's terms.

@@ -118,7 +118,9 @@ def search(
     words: Annotated[list[str], typer.Argument(help="Words that must all appear.")],
     source: Annotated[
         SourceChoice,
-        typer.Option(help="app = claude.ai, code = Claude Code, chatgpt = ChatGPT."),
+        typer.Option(
+            help="app = claude.ai, code = Claude Code, chatgpt = ChatGPT, council = debates."
+        ),
     ] = SourceChoice.all,
     project: Annotated[
         str | None, typer.Option(help="Project name or folder path contains this.")
@@ -170,7 +172,7 @@ def search(
     for hit in hits:
         doc = hit.document
         where = SOURCE_LABELS.get(doc.source, doc.source)
-        project_name = Path(doc.project).name if doc.source == "code" else doc.project
+        project_name = Path(doc.project).name if doc.source in ("code", "council") else doc.project
         if project_name:
             where += f"\n[dim]{escape(project_name)}[/]"
         snippet = (
@@ -247,6 +249,7 @@ def status() -> None:
     out.print(f"claude.ai chats:      {counts.get('app', 0)}")
     out.print(f"claude.ai projects:   {len(index.projects())}")
     out.print(f"ChatGPT chats:        {counts.get('chatgpt', 0)}")
+    out.print(f"Debates:              {counts.get('council', 0)}")
     out.print(f"Claude Code sessions: {counts.get('code', 0)} (from {claude_config_dir()})")
     skills_root = claude_config_dir() / "skills"
     if skill.skill_path(skills_root).exists():

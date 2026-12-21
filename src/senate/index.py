@@ -15,14 +15,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-Source = Literal["app", "code", "chatgpt"]
+Source = Literal["app", "code", "chatgpt", "council"]
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 DOCUMENTS_TABLE = """
 CREATE TABLE IF NOT EXISTS documents (
     id INTEGER PRIMARY KEY,
-    source TEXT NOT NULL CHECK (source IN ('app', 'code', 'chatgpt')),
+    source TEXT NOT NULL CHECK (source IN ('app', 'code', 'chatgpt', 'council')),
     ext_id TEXT NOT NULL,
     title TEXT NOT NULL DEFAULT '',
     project TEXT NOT NULL DEFAULT '',
@@ -125,20 +125,20 @@ class Index:
             raise LookupFailed(
                 f"{self.path} was written by a newer senate. Upgrade, or delete it to rebuild."
             )
-        if version == 1:
+        if version in (1, 2):
             self._widen_sources()
         self.db.executescript(SCHEMA)
         self.db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         self.db.commit()
 
     def _widen_sources(self) -> None:
-        """v1 -> v2: allow the `chatgpt` source.
+        """Older versions allowed fewer sources (v2 added `chatgpt`, v3 `council`).
 
         SQLite cannot change a CHECK constraint in place, so the table is copied.
         Row IDs are kept, so the full-text index (keyed by rowid) stays valid.
         """
         # Python's sqlite3 does not open a transaction before DDL, so open one
-        # explicitly: a crash mid-copy then leaves the v1 table untouched.
+        # explicitly: a crash mid-copy then leaves the old table untouched.
         self.db.execute("BEGIN")
         with self.db:
             self.db.execute("ALTER TABLE documents RENAME TO documents_v1")

@@ -21,7 +21,12 @@ HEADING = re.compile(r"^(#{1,4}) ", re.M)
 DEFAULT_BUDGET = 12_000
 # A single turn longer than this is cut, so one pasted log can't fill the brief.
 TURN_CAP = 4_000
-SOURCES = {"app": "claude.ai", "code": "Claude Code", "chatgpt": "ChatGPT"}
+SOURCES = {
+    "app": "claude.ai",
+    "code": "Claude Code",
+    "chatgpt": "ChatGPT",
+    "council": "Senate debate",
+}
 
 
 def _nest(text: str) -> str:

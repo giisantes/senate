@@ -17,6 +17,14 @@ senate setup
 
 It walks you through everything: which coding agents you have, where to request your claude.ai and ChatGPT exports (Senate can't sign in for you; the exports arrive by email, in minutes for claude.ai and up to a day for ChatGPT), importing the zips it finds in your Downloads folder, indexing Claude Code sessions, adding your memory, and installing the Claude Code skill. Every step asks first and can be skipped, and it's safe to run again when a new export arrives. `--yes` accepts every step without asking.
 
+## Keep it up to date by itself
+
+```sh
+senate auto on       # Linux with systemd; `senate auto off` undoes it
+```
+
+Claude Code deletes sessions after about a month, and exports only help once imported. With this on, `senate sync` runs once a day and whenever a file lands in your Downloads folder: it saves new Claude Code sessions and imports any export it hasn't imported yet. Nothing stays running in between, and `senate setup` offers to turn it on. Run `senate sync` yourself any time, on any system.
+
 ## Coming from ctxport
 
 Senate was called ctxport. There is no `ctxport` command any more: use `senate`, with the same subcommands. Everything you set up keeps working. On first run your data folder moves to Senate's (a link is left at the old path, so imports in your agent files still resolve). Blocks ctxport wrote in `CLAUDE.md`, `AGENTS.md` and `GEMINI.md` are recognised and upgraded the next time you link or import. `senate skill install` replaces the old skill. `CTXPORT_HOME` is still read if you haven't set `SENATE_HOME`.

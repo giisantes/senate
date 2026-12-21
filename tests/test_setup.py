@@ -18,6 +18,7 @@ def isolated(monkeypatch, tmp_path, claude_dir):
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex"))
     monkeypatch.setenv("GEMINI_CLI_HOME", str(tmp_path / "no-gemini"))
     monkeypatch.setattr("senate.agents.shutil.which", lambda name: None)
+    monkeypatch.setattr("senate.background.supported", lambda: False)
     monkeypatch.chdir(tmp_path)
 
 

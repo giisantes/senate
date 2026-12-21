@@ -6,9 +6,10 @@ from typing import Annotated
 
 import typer
 
-from senate import __version__, memory, skill
+from senate import __version__, background, memory, skill
 from senate.commands import archive, context
 from senate.commands._shared import close_all, err, out, parse_date
+from senate.commands.background import auto_app, sync
 from senate.commands.handoff import handoff
 from senate.commands.setup import setup
 from senate.commands.skills import skill_app
@@ -27,6 +28,8 @@ app = typer.Typer(
 )
 
 app.command()(setup)
+app.command()(sync)
+app.add_typer(auto_app, name="auto")
 # Archive: fill it and read it.
 app.command("import")(archive.import_cmd)
 app.command("index")(archive.index_cmd)
@@ -69,6 +72,7 @@ def main() -> None:
         LinkRefused,
         memory.MemoryImportError,
         skill.SkillRefused,
+        background.BackgroundError,
         OSError,  # Permission denied, disk full: a message, not a traceback.
     ) as exc:
         err.print(f"[red]Error:[/] {exc}")

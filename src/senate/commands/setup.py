@@ -8,7 +8,7 @@ from typing import Annotated
 
 import typer
 
-from senate import agents, memory, skill
+from senate import agents, background, memory, skill
 from senate.agents import AGENTS, Agent
 from senate.commands import archive, context
 from senate.commands._shared import err, open_archive, out, report_refresh
@@ -43,9 +43,11 @@ def setup(
         "emails you as a zip file."
     )
     exports = _exports(folder, wait=not yes)
+    layout, _ = open_archive()
     for kind, path in exports.items():
         if ask(f"Import the {SERVICES[kind].label} export {path.name}?"):
             archive.import_cmd(export=path, prune=False)
+            background.mark_imported(layout, path)
 
     if Agent.claude in found:
         _step(3, "Your Claude Code sessions")
@@ -62,7 +64,17 @@ def setup(
                 ("Installed " if result.changed else "Already installed: ") + str(result.path)
             )
 
-    _step(6, "Done")
+    if background.supported() and not background.is_on():
+        _step(6, "Keep it up to date by itself")
+        out.print(
+            "Claude Code deletes sessions after about a month. Senate can save them daily, "
+            "and import new exports as they download."
+        )
+        if ask("Turn that on?"):
+            background.turn_on(folder)
+            out.print("On. Turn it off any time with `senate auto off`.")
+
+    _step(7, "Done")
     archive.status()
     out.print()
     out.print("Try these next:")

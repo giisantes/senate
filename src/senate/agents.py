@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from enum import StrEnum
@@ -85,6 +86,15 @@ AGENTS: dict[Agent, AgentSpec] = {
         style="copy",
     ),
 }
+
+
+def installed() -> list[Agent]:
+    """Agents found on this machine: the command is on PATH, or its home folder exists."""
+    return [
+        agent
+        for agent in Agent
+        if shutil.which(agent.value) or AGENTS[agent].global_file().parent.is_dir()
+    ]
 
 
 def target_file(agent: Agent, into: Path | None, global_: bool) -> Path:

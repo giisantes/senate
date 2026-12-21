@@ -10,6 +10,7 @@ from senate import __version__, memory, skill
 from senate.commands import archive, context
 from senate.commands._shared import close_all, err, out, parse_date
 from senate.commands.handoff import handoff
+from senate.commands.setup import setup
 from senate.commands.skills import skill_app
 from senate.export import ExportError
 from senate.index import LookupFailed
@@ -25,6 +26,7 @@ app = typer.Typer(
     add_completion=False,
 )
 
+app.command()(setup)
 # Archive: fill it and read it.
 app.command("import")(archive.import_cmd)
 app.command("index")(archive.index_cmd)

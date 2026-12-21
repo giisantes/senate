@@ -9,6 +9,14 @@ Your claude.ai and ChatGPT chats, claude.ai projects, artifacts and memory becom
 >
 > Senate never contacts claude.ai, chatgpt.com or any other server: it only reads the exports you download yourself and your agents' files on your computer. A future opt-in live mode would use claude.ai's private web endpoints, and automated access to claude.ai may breach the [Consumer Terms](https://www.anthropic.com/legal/consumer-terms) (section 3.7). It will stay opt-in and clearly marked.
 
+## Set up in one command
+
+```sh
+senate setup
+```
+
+It walks you through everything: which coding agents you have, where to request your claude.ai and ChatGPT exports (Senate can't sign in for you; the exports arrive by email, in minutes for claude.ai and up to a day for ChatGPT), importing the zips it finds in your Downloads folder, indexing Claude Code sessions, adding your memory, and installing the Claude Code skill. Every step asks first and can be skipped, and it's safe to run again when a new export arrives. `--yes` accepts every step without asking.
+
 ## Coming from ctxport
 
 Senate was called ctxport. There is no `ctxport` command any more: use `senate`, with the same subcommands. Everything you set up keeps working. On first run your data folder moves to Senate's (a link is left at the old path, so imports in your agent files still resolve). Blocks ctxport wrote in `CLAUDE.md`, `AGENTS.md` and `GEMINI.md` are recognised and upgraded the next time you link or import. `senate skill install` replaces the old skill. `CTXPORT_HOME` is still read if you haven't set `SENATE_HOME`.

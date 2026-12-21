@@ -12,6 +12,8 @@ These are new features that don't break anything, so the next release should be 
 
 ### Added
 
+- `senate setup`: a guided first run. It finds your coding agents, explains where to request each export, imports the zips it finds in Downloads, indexes Claude Code sessions, offers to add and link your memory, and installs the Claude Code skill. Every step can be skipped and it is safe to repeat.
+
 - `ctxport import` reads ChatGPT's data export as well as claude.ai's, and tells them apart itself. ChatGPT chats are saved as Markdown, keep the branch you last saw, and are searchable with `--source chatgpt`.
 - `--agent claude|codex|gemini` on `link`, `unlink`, `memory link` and `memory unlink`, so your memory and claude.ai projects reach Codex (`AGENTS.md`) and Gemini CLI (`GEMINI.md`) too. Codex has no import syntax and Gemini CLI only imports from folders it allows, so both get a copy that ctxport refreshes after every import, with a warning past Codex's 32 KiB limit.
 - `ctxport handoff ID`: a brief of any archived chat or session for another model to continue from, with `--task`, `--with-memory`, `--budget` and `--output`. The transcript is framed as data and its `@path` imports are made inert.

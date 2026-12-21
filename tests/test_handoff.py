@@ -95,3 +95,64 @@ def test_an_unclosed_fence_does_not_hide_later_turns():
     brief = render_brief(transcript, source="chatgpt")
     you = brief.index("### You")
     assert brief[you:].count("```") % 2 == 0  # the fence is closed inside the brief
+
+
+def _git(folder, *args):
+    import subprocess
+
+    subprocess.run(
+        ["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+        check=True,
+        capture_output=True,
+    )
+
+
+def test_repo_state_describes_a_repository(tmp_path):
+    from senate.handoff import repo_state
+
+    repo = tmp_path / "proj"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    (repo / "a.py").write_text("x = 1\n")
+    _git(repo, "add", "a.py")
+    _git(repo, "commit", "-q", "-m", "Add the parser")
+    (repo / "a.py").write_text("x = 2  # SECRET_TOKEN=abc\n")
+    (repo / "@notes.md").write_text("hi\n")
+
+    lines = repo_state(repo)
+    text = "\n".join(lines)
+    assert "Folder: `proj`" in text and "Branch: `main`" in text
+    assert "Add the parser" in text
+    assert "2 files" in text and "`a.py`" in text
+    assert "SECRET_TOKEN" not in text  # names only, never contents
+
+    _git(repo, "checkout", "-q", "--", "a.py")
+    (repo / "@notes.md").unlink()
+    assert "- No uncommitted changes." in repo_state(repo)
+
+
+def test_repo_state_is_empty_outside_a_repository(tmp_path):
+    from senate.handoff import repo_state
+
+    assert repo_state(tmp_path) == []
+    assert repo_state(tmp_path / "gone") == []
+    assert repo_state("") == []
+
+
+def test_many_changed_files_are_summarised(tmp_path):
+    from senate.handoff import MAX_CHANGED_FILES, repo_state
+
+    repo = tmp_path / "big"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    for n in range(MAX_CHANGED_FILES + 5):
+        (repo / f"f{n}.txt").write_text("x")
+    text = "\n".join(repo_state(repo))
+    assert f"{MAX_CHANGED_FILES + 5} files" in text and "and 5 more" in text
+
+
+def test_brief_includes_where_the_work_stands():
+    brief = render_brief(parse(ARCHIVED), source="code", repo=["- Branch: `main`"])
+    assert "## Where the work stands\n\n- Branch: `main`" in brief
+    assert brief.index("Where the work stands") < brief.index("## Transcript")
+    assert "Where the work stands" not in render_brief(parse(ARCHIVED), source="code")

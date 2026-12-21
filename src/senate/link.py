@@ -50,18 +50,38 @@ def _block_pattern(key: str) -> re.Pattern[str]:
     return re.compile(rf"{begin}\n.*?{end}\n?", re.S)
 
 
-def _git(folder: Path, *args: str) -> int | None:
-    """Exit code of a read-only git query, or None when git is unavailable."""
+def _run_git(folder: Path, *args: str) -> subprocess.CompletedProcess[str] | None:
+    """Run a read-only git query, or return None when git is unavailable or hangs."""
     git = shutil.which("git")
     if git is None:
         return None
     # A repository's own .git/config can make git run commands (core.fsmonitor),
     # so a repo unpacked from an untrusted archive could run code here. Turn it off.
     hardened = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"]
-    result = subprocess.run(  # noqa: S603 - fixed argv, no shell, read-only queries
-        [git, *hardened, "-C", str(folder), *args], capture_output=True, check=False
-    )
-    return result.returncode
+    try:
+        return subprocess.run(  # noqa: S603 - fixed argv, no shell, read-only queries
+            [git, *hardened, "-C", str(folder), *args],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def _git(folder: Path, *args: str) -> int | None:
+    """Exit code of a read-only git query, or None when git is unavailable."""
+    result = _run_git(folder, *args)
+    return None if result is None else result.returncode
+
+
+def git_output(folder: Path, *args: str) -> str | None:
+    """Stdout of a read-only git query that succeeded, else None."""
+    result = _run_git(folder, *args)
+    if result is None or result.returncode != 0:
+        return None
+    return result.stdout.rstrip()  # keep leading spaces: `git status` columns use them
 
 
 def in_repo(path: Path) -> bool:

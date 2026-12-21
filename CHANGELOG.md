@@ -12,6 +12,8 @@ These are new features that don't break anything, so the next release should be 
 
 ### Added
 
+- `senate handoff ID --for app`: a brief written for you to continue in claude.ai, pasted into a new chat or added to a project's knowledge with `-o`. For terminal sessions it lists the repository's branch, last commit and changed file names (never their contents), and asks for a summary of what's done and what's open first. ([#21](https://github.com/giisantes/senate/issues/21))
+
 - `senate sync` saves new Claude Code sessions and imports any export in Downloads that hasn't been imported yet. `senate auto on` runs it by itself, daily and whenever a file is downloaded (Linux, systemd user units); `senate auto off` removes it.
 
 - `senate setup`: a guided first run. It finds your coding agents, explains where to request each export, imports the zips it finds in Downloads, indexes Claude Code sessions, offers to add and link your memory, and installs the Claude Code skill. Every step can be skipped and it is safe to repeat.

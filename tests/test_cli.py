@@ -243,3 +243,33 @@ def test_main_reports_os_errors_cleanly(monkeypatch, tmp_path):
     with pytest.raises(SystemExit) as exit_info:
         cli.main()
     assert exit_info.value.code == 1
+
+
+def test_handoff_for_app(monkeypatch):
+    seen = []
+
+    def fake_state(folder):
+        seen.append(folder)
+        return ["- Branch: `feat/keyring`"]
+
+    monkeypatch.setattr("senate.commands.handoff.repo_state", fake_state)
+    brief = invoke("handoff", "aaaabbbb", "--for", "app").output
+    assert seen == ["/home/me/code/senate"]
+    assert "## Where the work stands" in brief and "feat/keyring" in brief
+    assert "short summary of what was done" in brief
+    assert "secret tool output" not in brief
+
+    custom = invoke("handoff", "aaaabbbb", "--for", "app", "--task", "Plan the tests").output
+    assert custom.rstrip().endswith("Plan the tests")
+
+    plain = invoke("handoff", "aaaabbbb").output
+    assert "Where the work stands" not in plain and "Pick up where this left off" in plain
+
+
+def test_handoff_for_app_skips_repo_for_app_chats(monkeypatch, make_export):
+    monkeypatch.setattr(
+        "senate.commands.handoff.repo_state", lambda folder: pytest.fail("not for app chats")
+    )
+    invoke("import", str(make_export([conversation()], [project()])))
+    brief = invoke("handoff", CHAT_A[:8], "--for", "app").output
+    assert "from claude.ai to you" in brief and "Where the work stands" not in brief

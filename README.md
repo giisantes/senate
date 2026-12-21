@@ -153,6 +153,19 @@ The brief keeps the first message (what you asked) and as many of the latest mes
 
 `handoff` re-indexes changed Claude Code sessions first, so you can hand off the session you're in.
 
+### Take it back to claude.ai
+
+Work done in the terminal can go the other way too. `--for app` writes the brief for you to read in claude.ai rather than for another agent:
+
+```sh
+senate handoff 1a2b3c4d --for app                 # paste into a new claude.ai chat
+senate handoff 1a2b3c4d --for app -o brief.md     # or add the file to a project's knowledge
+```
+
+For a Claude Code, Codex or Gemini CLI session it adds a "Where the work stands" section: the repository's folder, branch, last commit and which files have uncommitted changes (names only, never their contents). It asks claude.ai to start with a summary of what was done and what's still open; `--task` replaces that. Claude Code transcripts in the archive hold the conversation text only, never tool output, so command output and file contents stay out of the brief.
+
+Senate doesn't post anything to claude.ai itself: you paste or upload the brief.
+
 ## Artifacts
 
 Every artifact and every file Claude created in a chat is saved next to the chat, as the version you last saw: Senate replays Claude's edits (`update`, `rewrite`, and `str_replace` on created files) in order. Extensions follow the artifact type, so a Python artifact becomes `.py`, a React one `.jsx`, a diagram `.mmd`.

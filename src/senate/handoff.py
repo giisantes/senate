@@ -10,11 +10,23 @@ imports cannot be steered into reading local files by text in an old chat.
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
+from senate.link import git_output
 from senate.store import neutralize_imports
 from senate.transcript import Transcript, Turn, open_fence, parse
 
-__all__ = ["DEFAULT_BUDGET", "SOURCES", "TURN_CAP", "Turn", "parse", "render_brief", "select_turns"]
+__all__ = [
+    "APP_TASK",
+    "DEFAULT_BUDGET",
+    "SOURCES",
+    "TURN_CAP",
+    "Turn",
+    "parse",
+    "render_brief",
+    "repo_state",
+    "select_turns",
+]
 
 HTML_COMMENT = re.compile(r"<!--.*?-->\n?", re.S)
 HEADING = re.compile(r"^(#{1,4}) ", re.M)
@@ -22,6 +34,46 @@ DEFAULT_BUDGET = 12_000
 # A single turn longer than this is cut, so one pasted log can't fill the brief.
 TURN_CAP = 4_000
 SOURCES = {"app": "claude.ai", "code": "Claude Code", "chatgpt": "ChatGPT"}
+# The default request when a brief is going back to claude.ai rather than to an agent.
+APP_TASK = (
+    "Start with a short summary of what was done and what is still open, so I can see "
+    "where things stand. Then help me plan the next step here; I'll take code changes "
+    "back to the terminal myself."
+)
+# A session's file list is kept short: a brief is for orientation, not a diff.
+MAX_CHANGED_FILES = 15
+
+
+def repo_state(folder: str | Path) -> list[str]:
+    """A few facts about the git repository a session ran in, as Markdown bullets.
+
+    Empty when the folder is gone or isn't a repository. Only read-only queries
+    run, with git's hooks and fsmonitor turned off. File names are listed, never
+    their contents, so a brief pasted into a chat app carries no code or secrets.
+    """
+    path = Path(folder).expanduser()
+    if not str(folder) or not path.is_dir():
+        return []
+    if git_output(path, "rev-parse", "--is-inside-work-tree") != "true":
+        return []
+    lines = [f"- Folder: `{path.name}`"]
+    branch = git_output(path, "rev-parse", "--abbrev-ref", "HEAD")
+    if branch:
+        lines.append(f"- Branch: `{branch}`")
+    last = git_output(path, "log", "-1", "--format=%h %s (%cr)")
+    if last:
+        lines.append(f"- Last commit: {last}")
+    status = git_output(path, "status", "--porcelain", "--untracked-files=normal")
+    if status is not None:
+        changed = [line[3:].strip() for line in status.splitlines() if line.strip()]
+        if not changed:
+            lines.append("- No uncommitted changes.")
+        else:
+            shown = ", ".join(f"`{name}`" for name in changed[:MAX_CHANGED_FILES])
+            more = len(changed) - MAX_CHANGED_FILES
+            suffix = f" and {more} more" if more > 0 else ""
+            lines.append(f"- Uncommitted changes in {len(changed)} files: {shown}{suffix}")
+    return [neutralize_imports(line) for line in lines]
 
 
 def _nest(text: str) -> str:
@@ -64,8 +116,12 @@ def render_brief(
     budget: int = DEFAULT_BUDGET,
     about_me: str | None = None,
     task: str | None = None,
+    repo: list[str] | None = None,
 ) -> str:
-    """Markdown brief: context first, then the transcript, then what to do next."""
+    """Markdown brief: context first, then the transcript, then what to do next.
+
+    `repo` is the output of `repo_state`, added as a "Where the work stands" section.
+    """
     title = str(transcript.meta.get("title") or "Untitled")
     where = SOURCES.get(source, source)
     chosen, dropped = select_turns(transcript.turns, budget)
@@ -78,6 +134,8 @@ def render_brief(
     ]
     if about_me:
         lines += ["", "## About me", "", neutralize_imports(_nest(about_me))]
+    if repo:
+        lines += ["", "## Where the work stands", "", *repo]
     lines += ["", "## Transcript", ""]
     if not chosen:
         lines.append("_The archived conversation has no messages._")

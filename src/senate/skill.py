@@ -22,7 +22,7 @@ LEGACY_MARKER = "<!-- managed by ctxport: `ctxport skill install` rewrites this 
 SKILL_MD = f"""---
 name: {SKILL_NAME}
 description: Search and read the user's past claude.ai and ChatGPT chats, claude.ai projects and artifacts, and earlier Claude Code sessions, archived locally by senate. Use when the user refers to something discussed before ("we talked about", "in my claude.ai chat", "in ChatGPT", "last time", "that artifact"), asks what they decided earlier, or wants context from a claude.ai project. Also use when the user asks for other AI models' views ("debate this with Gemini", "what do Codex and Gemini think", "get a second opinion from Codex").
-allowed-tools: Bash(senate search *) Bash(senate view *) Bash(senate artifacts *) Bash(senate projects) Bash(senate debate *)
+allowed-tools: Bash(senate search *) Bash(senate view *) Bash(senate artifacts *) Bash(senate projects)
 ---
 
 {MARKER}
@@ -59,6 +59,7 @@ When the user asks you to debate something with other models, or wants their vie
 - It prints the combined answer and what is still disputed. Report both, and say that
   it came from a debate between those models.
 - Never start a debate on your own initiative: it uses the user's limits on each model.
+  It is not pre-approved, so Claude Code asks the user before running it.
 - If the request is unclear (who should take part, or what exactly to ask), ask the
   user one question first.
 

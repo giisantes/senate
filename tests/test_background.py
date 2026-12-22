@@ -27,13 +27,14 @@ def systemctl(monkeypatch):
 
 
 def test_units_run_sync_daily_and_on_download(tmp_path):
-    units = background.unit_files(Path("/usr/bin/senate"), tmp_path / "Downloads")
+    senate, downloads = Path("/usr/bin/senate"), tmp_path / "Downloads"
+    units = background.unit_files(senate, downloads)
     service = units["senate-sync.service"]
-    assert f'ExecStart="/usr/bin/senate" sync --downloads "{tmp_path / "Downloads"}"' in service
+    assert f'ExecStart="{senate}" sync --downloads "{downloads}"' in service
     assert 'Environment="SENATE_HOME=' in service
     assert "OnCalendar=daily" in units["senate-sync.timer"]
     assert "Persistent=true" in units["senate-sync.timer"]
-    assert f"PathChanged={tmp_path}/Downloads" in units["senate-sync.path"]
+    assert f"PathChanged={downloads}" in units["senate-sync.path"]
 
 
 def test_auto_on_off_and_status(systemctl, tmp_path):

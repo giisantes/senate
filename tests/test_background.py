@@ -29,7 +29,7 @@ def systemctl(monkeypatch):
 def test_units_run_sync_daily_and_on_download(tmp_path):
     units = background.unit_files(Path("/usr/bin/senate"), tmp_path / "Downloads")
     service = units["senate-sync.service"]
-    assert f'ExecStart="/usr/bin/senate" sync --downloads "{tmp_path}/Downloads"' in service
+    assert f'ExecStart="/usr/bin/senate" sync --downloads "{tmp_path / "Downloads"}"' in service
     assert 'Environment="SENATE_HOME=' in service
     assert "OnCalendar=daily" in units["senate-sync.timer"]
     assert "Persistent=true" in units["senate-sync.timer"]
@@ -63,7 +63,7 @@ def test_auto_on_needs_systemd(monkeypatch):
 def test_sync_imports_each_export_once(make_export, tmp_path):
     downloads = tmp_path / "Downloads"
     downloads.mkdir()
-    make_export([conversation()]).rename(downloads / "data.zip")
+    make_export([conversation()]).replace(downloads / "data.zip")
     first = runner.invoke(app, ["sync", "--downloads", str(downloads)])
     assert first.exit_code == 0, first.output + repr(first.exception)
     assert "New claude.ai export" in first.output and "Chats: 1 new" in first.output
@@ -72,6 +72,6 @@ def test_sync_imports_each_export_once(make_export, tmp_path):
     again = runner.invoke(app, ["sync", "--downloads", str(downloads)])
     assert "New claude.ai export" not in again.output
 
-    make_export([conversation(name="Renamed")], name="newer.zip").rename(downloads / "data.zip")
+    make_export([conversation(name="Renamed")], name="newer.zip").replace(downloads / "data.zip")
     third = runner.invoke(app, ["sync", "--downloads", str(downloads)])
     assert "New claude.ai export" in third.output
